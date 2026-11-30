@@ -1,7 +1,7 @@
 <template>
     <el-descriptions direction="vertical" border>
         <el-descriptions-item :label="effect.name">
-            <div v-html="effect.description"></div>
+            <div><InlineText :text="effect.description" /></div>
         </el-descriptions-item>
     </el-descriptions>
 </template>

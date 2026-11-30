@@ -1,24 +1,22 @@
 import type { Settings } from "~/types/settings";
+import { parse_settings } from '~~/shared/settings';
 
-let settings: Ref<Settings> = ref({} as Settings);
+const settings: Ref<Settings> = ref(parse_settings(undefined));
 let initialized = false;
 
 export function init_settings() {
-    if (initialized) return;
+    if (initialized || typeof window === 'undefined') return;
 
-    const saved_settings = localStorage.getItem('settings');
-    if (saved_settings) {
-        settings.value = { ...JSON.parse(saved_settings) };
-    }
-
-    localStorage.setItem('settings', JSON.stringify(settings.value));
-
-    watch(settings, () => {
-        localStorage.setItem('settings', JSON.stringify(settings.value));
-        console.log(settings.value);
-    }, { deep: true });
+    try { settings.value = parse_settings(localStorage.getItem('settings')); }
+    catch { /* Storage can be blocked by browser policy; keep in-memory defaults. */ }
 
     initialized = true;
+    const save = () => {
+        try { localStorage.setItem('settings', JSON.stringify(settings.value)); }
+        catch { /* Quota or privacy errors must not block content rendering. */ }
+    };
+    save();
+    watch(settings, save, { deep: true });
 }
 
 export function get_settings() {
@@ -26,8 +24,8 @@ export function get_settings() {
 }
 
 export async function get_settings_value() {
-    while (!initialized) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-    }
+    // SSR never reads browser preferences or waits for an onMounted callback.
+    if (typeof window === 'undefined') return parse_settings(undefined);
+    init_settings();
     return settings.value;
 }

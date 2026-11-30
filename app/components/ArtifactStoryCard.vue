@@ -1,6 +1,6 @@
 <template>
     <title-with-icon :title="artifact_item.name" :icon="artifact_item.icon" />
-    <div v-html="artifact_item.description"></div>
+    <div><InlineText :text="artifact_item.description" /></div>
     <normal-text :text="artifact_item.story" :border="true" />
 </template>
 

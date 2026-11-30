@@ -5,7 +5,7 @@
         {{ talent.sub_title }}
     </div>
     <br>
-    <div v-html="talent.description"></div>
+    <div><InlineText :text="talent.description" /></div>
 </template>
 
 <script setup lang="ts">

@@ -3,7 +3,7 @@
         :class="['dialog-line', `dialog-${item.dialog.role}`,
             { 'dialog-line-clickable': clickable }]">
         <template v-if="item.dialog.role === 'black_screen'">
-            <div class="black-screen-text" v-html="item.dialog.content"></div>
+            <div class="black-screen-text"><InlineText :text="item.dialog.content" /></div>
         </template>
         <template v-else>
             <div v-if="!hide_title && item.dialog.speaker" class="speaker">
@@ -12,7 +12,7 @@
                     {{ item.dialog.speaker_subtitle }}
                 </el-text>
             </div>
-            <div class="dialog-content" v-html="item.dialog.content"></div>
+            <div class="dialog-content"><InlineText :text="item.dialog.content" /></div>
         </template>
     </div>
 </template>

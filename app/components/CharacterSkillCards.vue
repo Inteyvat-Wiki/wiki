@@ -8,7 +8,7 @@
                     {{ skill.sub_title }}
                 </div>
                 <br>
-                <div v-html="skill.description"></div>
+                <div><InlineText :text="skill.description" /></div>
             </el-card>
         </el-col>
         <el-col :md="24" :lg="12" v-if="skill.details">
