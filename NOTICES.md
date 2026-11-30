@@ -22,7 +22,7 @@ This is an unofficial community project, not affiliated with or endorsed by the 
 
 `app/assets/icons/sparkle.svg` matches Glyphs' `sparkle-bold` path exactly. Glyphs is by Goran Spasojevic and licensed under MIT; the complete original text is retained at [public/licenses/glyphs-MIT.txt](public/licenses/glyphs-MIT.txt), served as `/licenses/glyphs-MIT.txt`. Preserve it with deployments containing the icon. This attribution follows the original icon set rather than the license of an unrelated aggregator.
 
-For `public/favicon.svg`, the project owner states that its embedded flower image was AI-generated. It is not recorded as an extracted game asset or a download from another wiki. The generation service and applicable terms have not been supplied, and no guarantee of exclusive copyright or absence of third-party rights is made. See [ASSETS.md](ASSETS.md) for evidence, modifications and remaining limits.
+The site's Inteyvat v2 flower icons were generated from a project-approved concept, with separate main and small-size variants. They are not recorded as extracted game assets or downloads from another wiki. No guarantee of exclusive copyright or absence of third-party rights is made. See [ASSETS.md](ASSETS.md) for sources and deployed variants.
 
 ### Release-specific dependency checks
 

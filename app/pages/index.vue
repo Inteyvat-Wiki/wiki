@@ -1,6 +1,6 @@
 <template>
     <div style="display: flex; align-items: center;">
-        <el-image src="/inteyvat.png" style="width: 100px; height: 100px;" />
+        <img src="/inteyvat.png" alt="" width="100" height="100" />
         <span style="font-size: 24px; font-weight: bold; margin-left: 20px;">{{ $t('menu.title') }}</span>
     </div>
     <el-row :gutter="50" style="width: 100%; row-gap: 50px; margin-top: 50px;">

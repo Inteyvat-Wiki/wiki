@@ -8,6 +8,16 @@ const fileOperationOptions = process.platform === 'win32' ? { maxParallelFileOps
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+  app: {
+    head: {
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/png', sizes: '96x96', href: '/favicon-96x96.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
+      ],
+    },
+  },
   // Private, stable base for WIKI_DATA_ROOT (also when the compiled server's cwd changes).
   runtimeConfig: {
     wikiDataProjectRoot: resolve(__dirname),
