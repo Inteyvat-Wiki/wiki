@@ -3,7 +3,7 @@
         <el-main>
             <el-row :gutter="20" style="width: 100%; row-gap: 50px;">
                 <el-col :xs="12" :sm="12" :md="8" :lg="4" v-for="weapon in show_weapon_list" :key="weapon.id">
-                    <NuxtLink :to="`/weapon/${weapon.id}`" style="text-decoration: none;">
+                    <NuxtLink :to="localePath(`/weapon/${weapon.id}`)" style="text-decoration: none;">
                         <avatar-display-card :title="weapon.name" :icon="weapon.icon" :border_star="weapon.star"
                             :left_top_subicon="`/images/mess/${weapon.type}.png`" />
                     </NuxtLink>
@@ -39,6 +39,7 @@
 import type { WeaponPages } from '~/types/weapon';
 import { StarFilled } from '@element-plus/icons-vue';
 
+const localePath = useLocalePath();
 const weapons = ref<WeaponPages>();
 
 onMounted(async () => {
@@ -56,7 +57,7 @@ const show_weapon_list = computed(() => {
             return false;
         }
         return true;
-    }).reverse();
+    });
 });
 
 const type_list = ['sword', 'claymore', 'polearm', 'bow', 'catalyst'];

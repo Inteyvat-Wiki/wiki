@@ -104,7 +104,7 @@
         <title-with-icon :title="popover_content.title" :icon="null"
             style="transform-origin: left center; transform: scale(0.8)" />
         <br>
-        <div v-html="popover_content.description"></div>
+        <div><InlineText :text="popover_content.description" /></div>
     </el-popover>
 </template>
 

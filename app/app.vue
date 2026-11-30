@@ -45,6 +45,7 @@ body {
 
 .page-scrollbar {
     width: 100%;
+    min-width: 0;
 }
 
 .page-content {
@@ -53,5 +54,6 @@ body {
 
 .page-scrollbar .el-main {
     overflow: visible;
+    min-width: 0;
 }
 </style>

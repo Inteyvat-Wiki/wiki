@@ -3,7 +3,7 @@
         <el-main>
             <el-row :gutter="20" style="width: 100%; row-gap: 20px;">
                 <el-col :xs="8" :sm="8" :md="6" :lg="3" v-for="material in show_material_list" :key="material.id">
-                    <NuxtLink :to="`/material/${material.id}`" style="text-decoration: none;">
+                    <NuxtLink :to="localePath(`/material/${material.id}`)" style="text-decoration: none;">
                         <avatar-display-card :title="material.name" :icon="material.icon" font_size="1.0em">
                             <template #left_top v-if="material.items.length > 1">
                                 <el-tag type="primary" size="small" style="margin-top: -25px; margin-left: -10px;">{{
@@ -36,6 +36,7 @@
 <script setup lang="ts">
 import type { MaterialPages } from '@inteyvat-wiki/wiki-contracts/material';
 
+const localePath = useLocalePath();
 const materials = ref<MaterialPages>();
 
 const show_material_list = computed(() => {

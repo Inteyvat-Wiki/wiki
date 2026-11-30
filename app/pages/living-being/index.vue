@@ -4,7 +4,7 @@
             <el-row :gutter="20" style="width: 100%; row-gap: 20px;">
                 <el-col :xs="8" :sm="8" :md="6" :lg="3" v-for="living_being in show_living_being_list"
                     :key="living_being.id">
-                    <NuxtLink :to="`/living-being/${living_being.id}`" style="text-decoration: none;">
+                    <NuxtLink :to="localePath(`/living-being/${living_being.id}`)" style="text-decoration: none;">
                         <avatar-display-card :title="living_being.name" :icon="living_being.icon" font_size="1.0em">
                             <template #left_top v-if="living_being.items.length > 1">
                                 <el-tag type="primary" size="small" style="margin-top: -25px; margin-left: -10px;">{{
@@ -35,6 +35,7 @@
 <script setup lang="ts">
 import type { LivingBeingPages } from '@inteyvat-wiki/wiki-contracts/living_being';
 
+const localePath = useLocalePath();
 const living_beings = ref<LivingBeingPages>();
 
 const show_living_being_list = computed(() => {

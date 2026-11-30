@@ -3,7 +3,7 @@
         <el-main>
             <el-row :gutter="50" style="width: 100%; row-gap: 50px;">
                 <el-col :xs="12" :sm="12" :md="8" :lg="4" v-for="character in show_character_list" :key="character.id">
-                    <NuxtLink :to="`/character/${character.id}`" style="text-decoration: none;">
+                    <NuxtLink :to="localePath(`/character/${character.id}`)" style="text-decoration: none;">
                         <avatar-display-card :title="character.name" :icon="character.icon" :border_star="character.star"
                             :left_subicon="`/images/mess/${character.element}.png`"
                             :right_subicon="`/images/mess/${character.weapon}.png`" />
@@ -39,6 +39,7 @@
 <script setup lang="ts">
 import type { CharacterPages } from '~/types/character';
 
+const localePath = useLocalePath();
 const characters = ref<CharacterPages>();
 
 onMounted(async () => {
@@ -56,7 +57,7 @@ const show_character_list = computed(() => {
             return false;
         }
         return true;
-    }).reverse();
+    });
 });
 
 const element_list = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];

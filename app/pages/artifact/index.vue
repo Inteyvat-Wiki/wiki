@@ -3,7 +3,7 @@
         <el-main>
             <el-row :gutter="50" style="width: 100%; row-gap: 50px;">
                 <el-col :xs="12" :sm="12" :md="8" :lg="4" v-for="artifact in show_artifact_list" :key="artifact.id">
-                    <NuxtLink :to="`/artifact/${artifact.id}`" style="text-decoration: none;">
+                    <NuxtLink :to="localePath(`/artifact/${artifact.id}`)" style="text-decoration: none;">
                         <avatar-display-card :title="artifact.name" :icon="artifact.icon" :border_star="Math.max(...artifact.stars)" />
                     </NuxtLink>
                 </el-col>
@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import type { ArtifactPages } from '@inteyvat-wiki/wiki-contracts/artifact';
 
+const localePath = useLocalePath();
 const artifacts = ref<ArtifactPages>();
 
 onMounted(async () => {
@@ -30,7 +31,7 @@ const show_artifact_list = computed(() => {
     return artifacts.value.filter((artifact) => {
         if (!artifact.show) return false;
         return true;
-    }).reverse();
+    });
 });
 
 useHead({

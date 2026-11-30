@@ -14,7 +14,7 @@
                 <el-row :gutter="20" style="width: 100%; row-gap: 20px;">
                     <el-col :xs="12" :sm="12" :md="8" :lg="8" v-for="geography in show_geography_list"
                         :key="geography.id">
-                        <NuxtLink :to="`/geography/${geography.id}`" style="text-decoration: none;">
+                        <NuxtLink :to="localePath(`/geography/${geography.id}`)" style="text-decoration: none;">
                             <avatar-display-card :title="geography.name" :icon="geography.icon" font_size="1.0em">
                             </avatar-display-card>
                         </NuxtLink>
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import type { GeographyPages } from '@inteyvat-wiki/wiki-contracts/geography';
 
+const localePath = useLocalePath();
 const geographies = ref<GeographyPages>();
 
 const show_geography_list = computed(() => {
@@ -58,7 +59,7 @@ const show_geography_list = computed(() => {
 });
 
 const type_list = ['viewpoint', 'dungeon'];
-const area_list = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'nod-krai'];
+const area_list = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'nod-krai', 'snezhnaya'];
 const selected_type = ref<string>('viewpoint');
 const selected_areas = ref<string[]>([]);
 

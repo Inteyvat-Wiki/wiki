@@ -43,7 +43,7 @@
                                 </template>
                                 <el-descriptions-item :label="$t('weapon.refine_material_description')"
                                     :min-width="'100px'">
-                                    <div v-html="weapon.refine_material.description"></div>
+                                    <div><InlineText :text="weapon.refine_material.description" /></div>
                                 </el-descriptions-item>
                             </el-descriptions>
                         </el-card>

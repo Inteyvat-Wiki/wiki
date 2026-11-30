@@ -29,3 +29,13 @@ const menu = [
     { name: 'settings', path: '/settings' },
 ]
 </script>
+
+<style scoped>
+.el-menu-item {
+    height: auto;
+    min-height: var(--el-menu-item-height);
+    line-height: 1.4;
+    white-space: normal;
+    padding-block: 12px;
+}
+</style>
