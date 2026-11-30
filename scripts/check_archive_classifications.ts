@@ -25,6 +25,11 @@ for (const lang of ['zh_hans', 'en']) {
 const visible = filter_archive_pages(fixture, '', 'furniture');
 assert.deepEqual(archive_classification_groups(fixture).map(value => [value.id, value.duplicate_name]), [['11', true], ['16', true]]);
 assert.deepEqual(archive_classification_children(fixture, '11').map(value => value.id), ['9002']);
+assert.deepEqual(archive_classification_children([{ type: 'costume', show: true, classifications: [
+    { id: '2', group_id: '1', group_name: 'Costume', name: 'Top', order: 3 },
+    { id: '29', group_id: '1', group_name: 'Costume', name: 'Multi-slot', order: 2 },
+    { id: '1', group_id: '1', group_name: 'Costume', name: 'No source order' },
+] }], '1').map(value => value.id), ['29', '2', '1']);
 assert.equal(filter_archive_classifications(visible, '11', '9002')[0]!.id, 'cat');
 assert.equal(filter_archive_classifications(visible, '16', '9001')[0]!.id, 'cat');
 assert.equal(filter_archive_classifications(visible, '11', '9001').length, 0, 'a child must match the same classification path');

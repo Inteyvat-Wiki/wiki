@@ -111,7 +111,9 @@ assert.equal(inline.name, 'Traveler');
 assert.equal(inline.icon, undefined, 'missing icons are omitted from inline summaries');
 
 const requests = [];
-const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language') }, {
+const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language'),
+    '~~/shared/data_release': await jiti.import('../shared/data_release.ts'),
+    './content_snapshot': await jiti.import('../app/utils/content_snapshot.ts') }, {
     $fetch: { create: () => async path => { requests.push(path); return {}; } },
 });
 await client.get_outfit_pages();

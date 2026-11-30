@@ -69,11 +69,60 @@
         "sections": { "description": "Description", "story": "Story", "type": "Category", "source": "Source", "dialogue": "Dialogue", "variants": "Variants", "notes": "Notes" },
         "roles": { "component": "Components", "suite": "Furnishing Set", "suit": "Outfit Set", "character": "Characters", "favorite_character": "Favored by", "dialogue": "Dialogue", "furniture": "Furnishings", "catalog": "Catalog", "costume": "Outfit Components", "player": "Players", "stage": "Stages", "card": "Cards", "npc": "NPCs", "task": "Quests", "quest_item": "Quest Items", "book": "Books", "related": "Related Entries", "variant": "Variants", "gift": "Gifts and Comments" }
     },
+    "common": {
+        "pyro": "Pyro", "hydro": "Hydro", "anemo": "Anemo", "electro": "Electro",
+        "dendro": "Dendro", "cryo": "Cryo", "geo": "Geo",
+        "sword": "Sword", "claymore": "Claymore", "polearm": "Polearm", "bow": "Bow", "catalyst": "Catalyst"
+    },
+    "settings": {
+        "traveller": "Traveler", "traveller_name": "Traveler name", "default_traveller_name": "Traveler",
+        "wanderer_name": "Wanderer name", "default_wanderer_name": "Wanderer",
+        "littleone_name": "Little One name", "default_littleone_name": "Little One"
+    },
+    "character": {
+        "element": "Element", "weapon": "Weapon", "star": "Rarity",
+        "hp": "Max HP", "atk": "ATK", "def": "DEF", "substat": "Secondary Stat",
+        "basic-info": "Basic Information", "skills": "Skills", "talents": "Talents",
+        "constellations": "Constellations", "stories": "Character Stories", "voiceovers": "Voice-Overs", "images": "Images"
+    },
+    "skill": {
+        "normal_attack": "Normal Attack", "elemental_skill": "Elemental Skill",
+        "elemental_burst": "Elemental Burst", "passive_talent": "Passive Talent"
+    },
+    "talent": {
+        "ascension_talent": "Ascension Talent", "passive_talent": "Passive Talent", "additional_talent": "Additional Talent"
+    },
+    "constellation": {
+        "constellation1": "Constellation Lv. 1", "constellation2": "Constellation Lv. 2", "constellation3": "Constellation Lv. 3",
+        "constellation4": "Constellation Lv. 4", "constellation5": "Constellation Lv. 5", "constellation6": "Constellation Lv. 6"
+    },
+    "weapon": {
+        "ascension": "Ascension", "level": "Level",
+        "type": "Weapon Type", "star": "Rarity", "description": "Description", "base": "Base ATK",
+        "basic-info": "Basic Information", "effect": "Weapon Effect", "story": "Story",
+        "refine_material": "Refinement Material", "refine_material_description": "Description"
+    },
+    "artifact": {
+        "star": "Rarity", "1-piece-effect": "1-Piece Bonus", "2-piece-effect": "2-Piece Bonus",
+        "3-piece-effect": "3-Piece Bonus", "4-piece-effect": "4-Piece Bonus", "5-piece-effect": "5-Piece Bonus",
+        "basic-info": "Basic Information", "effect": "Set Bonus", "story": "Story"
+    },
+    "item": { "star": "Rarity" },
+    "living-being": {
+        "enemy_elemental": "Elemental Lifeforms", "enemy_hilichurl": "Hilichurls", "enemy_abyss": "The Abyss",
+        "enemy_fatui": "Fatui", "enemy_automaton": "Automatons", "enemy_human": "Other Human Factions",
+        "enemy_others": "Mystical Beasts", "enemy_boss": "Enemies of Note",
+        "animal_bird": "Birds", "animal_beast": "Beasts", "animal_fish": "Fish", "animal_others": "Other"
+    },
+    "text": {
+        "mate_pronoun_boyd": "Princess", "mate_pronoun_girld": "Prince", "pronoun_he": "he", "pronoun_she": "she"
+    },
     "normal": {
         "copied": "Copied",
         "loading": "Loading"
     },
     "menu": {
+        "title": "Inteyvat Wiki",
         "outfit": "Outfits",
         "home": "Home",
         "character": "Characters",
@@ -107,6 +156,9 @@
         "npc_version": "Dialogue version",
         "npc_name": "Name",
         "npc_title": "Title",
+        "birth_points": "Spawn locations",
+        "trigger_locations": "Trigger locations",
+        "trigger_scene_position": "Scene {scene} · ({position})",
         "npc_restart": "Restart",
         "npc_description": "Explore everyday dialogue and topics for different states. Adjust quest progress and other states in the conditions panel.",
         "npc_conditions": "Dialogue conditions",
@@ -126,6 +178,7 @@
         "copy_failed": "Copy failed. Please check clipboard permissions.",
         "chapters": "Chapters",
         "tasks": "Quests",
+        "quest_item": "Quest Items",
         "chapter": "Chapter",
         "description": "Description",
         "unlock_description": "Unlock Feature",
@@ -193,7 +246,17 @@
             "failed": "failed"
         }
     },
+    "geography": {
+        "location": "Location",
+        "mondstadt": "Mondstadt", "liyue": "Liyue", "inazuma": "Inazuma", "sumeru": "Sumeru",
+        "fontaine": "Fontaine", "natlan": "Natlan", "nod-krai": "Nod-Krai", "snezhnaya": "Snezhnaya",
+        "others": "Other", "type": "Type", "area": "Region", "description": "Description",
+        "basic-info": "Basic Information", "tabs": "Tags", "viewpoint": "Viewpoint", "dungeon": "Domain"
+    },
     "map": {
+        "teyvat": "Teyvat", "enkanomiya": "Enkanomiya", "the_chasm_underground_mines": "The Chasm: Underground Mines",
+        "sea_of_bygone_eras": "Sea of Bygone Eras", "ancient_sacred_mountain": "Ancient Sacred Mountain",
+        "temple_of_space": "Temple of Space", "simulanka": "Simulanka",
         "settings": "Map settings",
         "height": {
             "title": "Area heights",

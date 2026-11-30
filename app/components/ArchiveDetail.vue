@@ -96,7 +96,7 @@ async function copy_all() {
     await copy_dialog_text(text, key => $t(key));
 }
 onMounted(async () => {
-    try { item.value = await get_entry_page(String(route.params.name), () => get_archive_pages(props.category), id => get_archive_item(props.category, id), props.category); }
+    try { item.value = await get_entry_page(String(route.params.name), scope => get_archive_pages(props.category, scope), (id, scope) => get_archive_item(props.category, id, scope), props.category); }
     catch { failed.value = true; }
     finally { loading.value = false; }
 });

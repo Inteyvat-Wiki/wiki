@@ -21,8 +21,11 @@ function load(relative, mocks, globals = {}) {
 }
 const common = new Map([['character/ids', ['amber']], ['misc/ids', ['tutorial-a']],
     ['misc/source_ids', { 'tutorial-1': 'tutorial-a' }], ['misc/id_aliases', { old: 'tutorial-a' }]]);
-const page = { id: 'amber', name: 'Amber', icon: null, star: null, show: true, items: ['amber'], related_items: [] };
-const localized = new Map([['character/items/amber', { name: 'Amber', skills: [] }], ['character/pages', [page]],
+const page = { id: 'amber', name: 'Amber', icon: '', star: 4, element: 'pyro', weapon: 'bow', show: true, items: ['amber'], related_items: [] };
+const characterDocument = name => ({name, icon: '', splash: '', element: 'pyro', weapon: 'bow', star: 4, info: [],
+    stats: {hp: [], atk: [], def: [], substats: []}, skills: [], talents: [], constellations: [], link_description: [],
+    stories: [], voiceovers: [], images: []});
+const localized = new Map([['character/items/amber', characterDocument('Amber')], ['character/pages', [page]],
     ['misc/items/tutorial-a', { name: 'Tutorial', type: 'tutorial' }]]);
 const reads = [];
 const reader = load('server/utils/page.ts', { './content_boundary': boundary, '#server/utils/read': {
@@ -43,7 +46,7 @@ assert.equal((await readObjectOnce('character', 'amber')).name, 'Amber');
 assert.equal((await reader.read_pages('character', 'zh_hans'))[0].id, 'amber');
 // Replace fixtures without reloading the reader: completed reads must not cache old IDs.
 common.set('character/ids', ['amber', 'lisa']);
-localized.set('character/items/lisa', { name: 'Lisa', skills: [] });
+localized.set('character/items/lisa', characterDocument('Lisa'));
 assert.equal(await reader.is_data_id('character', 'lisa'), true, 'new IDs must be visible immediately');
 assert.equal((await readObjectOnce('character', 'lisa')).name, 'Lisa');
 common.set('character/ids', ['lisa']);
@@ -118,7 +121,9 @@ assert.equal((await retryReader.read_object('task', 'quest-v1.x', 'en')).name, '
 
 const requested = [];
 let onRequest;
-const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language') }, {
+const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language'),
+    '~~/shared/data_release': await jiti.import('../shared/data_release.ts'),
+    './content_snapshot': await jiti.import('../app/utils/content_snapshot.ts') }, {
     $fetch: { create: options => { onRequest = options.onRequest; return async path => { requested.push(path); return { sentinel: true }; }; } },
     useNuxtApp: () => ({ $i18n: { locale: { value: 'invalid' } } }), get_settings_value: async () => ({}),
 });

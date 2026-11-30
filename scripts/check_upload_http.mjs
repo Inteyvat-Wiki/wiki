@@ -118,7 +118,7 @@ async function fixtureServer(options) {
         if (event.path === '/api/menu') return menu(event);
         if (event.path.startsWith('/api/map/scenes')) return scenes(event);
         if (event.path.startsWith('/images/')) return images(event);
-        if (event.path === '/pin') {
+        if (event.path === '/api/pin') {
             const before = await reader.read_common('menu'); pinStarted(); await pinGate;
             return { before, after: await reader.read_common('menu') };
         }
@@ -134,7 +134,6 @@ async function fixtureServer(options) {
 function snapshot(label, mutate = () => {}) {
     const files = new Map();
     files.set('common/menu.json', json({ fixture: { icon: `/images/${label}.png` } }));
-    files.set('common/maps.json', json({}));
     files.set('common/map/task_dependencies.json', json({ schema: 1, sameTaskOrder: 'ascending', edges: [] }));
     for (const category of CONTENT_CATEGORIES) {
         files.set(`common/${category}/ids.json`, json([]));
@@ -559,7 +558,7 @@ if (process.argv.includes('--worker')) {
             headers: { ...auth, 'content-type': DATA_UPLOAD_CONTENT_TYPE, 'x-wiki-base-release': first.releaseId } });
         assert.equal((await idle.response).status, 408); idle.req.destroy(); delete process.env.WIKI_UPLOAD_IDLE_TIMEOUT_MS; unchanged();
 
-        const pin = request(port, '/pin').response; await instance.pinReady;
+        const pin = request(port, '/api/pin').response; await instance.pinReady;
         const second = snapshot('second', files => {
             files.set('common/book/ids.json', json(['one']));
             for (const lang of ['en', 'zh_hans']) {
@@ -572,9 +571,14 @@ if (process.argv.includes('--worker')) {
         assert.equal((await post(second, first.releaseId, { 'content-length': String(second.bytes.length) })).status, 200);
         delete process.env.WIKI_UPLOAD_EXTEND_NODE_TIMEOUT;
         assert.equal(instance.server.requestTimeout, 30 * 60_000, 'explicit operator opt-in raises server-wide ceiling');
-        instance.pinContinue(); const pinned = JSON.parse((await pin).body);
+        instance.pinContinue(); const pinnedResponse = await pin;
+        const pinned = JSON.parse(pinnedResponse.body);
         assert.deepEqual(pinned.before, pinned.after); assert.equal(pinned.before.fixture.icon, '/images/first.png');
-        assert.equal(JSON.parse((await request(port, '/api/menu').response).body).fixture.icon, '/images/second.png');
+        assert.equal(pinnedResponse.headers['x-inteyvat-data-release'], first.releaseId, 'header must describe the pinned request, not the newly current release');
+        const newMenu = await request(port, '/api/menu').response;
+        assert.equal(JSON.parse(newMenu.body).fixture.icon, '/images/second.png');
+        assert.equal(newMenu.headers['x-inteyvat-data-release'], second.releaseId);
+        assert.equal(newMenu.headers['cache-control'], 'no-cache');
         assert(fs.existsSync(path.join(storage, 'releases', first.releaseId, 'images/first.png')));
         assert.equal((await request(port, '/images/../current.json').response).status, 404);
 

@@ -30,8 +30,10 @@ assert.throws(() => accept_content_pages('misc', [{ ...page, type: 'tutorial', t
 for (const invalid of [null, [], 'text', 1]) assert.throws(() => accept_export_document('character', invalid));
 assert.throws(() => accept_export_document('misc', { type: 'tutorial', loading_situations: [{ id: '1', action: 'login', areas: [] }] }));
 assert.throws(() => accept_export_document('misc', { type: 'graeae_message', message_thread: { nodes: [{ kind: 'unknown' }] } }));
-// This deliberately passes: we check containers/discriminants, NOT complete nested schemas.
-assert.deepEqual(accept_export_document('character', { skills: 'unchecked' }), { skills: 'unchecked' });
+for (const category of ['character', 'weapon', 'book', 'material', 'living_being', 'quest_item'] as const) {
+    assert.throws(() => accept_export_document(category, { name: 'Broken' }), /Invalid .* document/);
+    assert.throws(() => accept_export_document(category, { skills: 'unchecked' }), /Invalid .* document/);
+}
 const menu = { character: { icon: '/image.png', extra: true } };
 assert.deepEqual(parse_menu(menu), menu);
 assert.throws(() => parse_menu({ character: { icon: 1 } }));

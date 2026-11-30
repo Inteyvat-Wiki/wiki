@@ -159,6 +159,8 @@
         "constellation6": "命之座 第6层"
     },
     "weapon": {
+        "ascension": "突破阶段",
+        "level": "等级",
         "type": "武器类型",
         "star": "稀有度",
         "description": "描述",
@@ -177,7 +179,7 @@
         "4-piece-effect": "4件套效果",
         "5-piece-effect": "5件套效果",
         "basic-info": "基本信息",
-        "effect": "武器效果",
+        "effect": "套装效果",
         "story": "故事"
     },
     "item": {
@@ -198,6 +200,7 @@
         "animal_others": "其他"
     },
     "geography": {
+        "location": "地点",
         "mondstadt": "蒙德",
         "liyue": "璃月",
         "inazuma": "稻妻",
@@ -205,6 +208,7 @@
         "fontaine": "枫丹",
         "natlan": "纳塔",
         "nod-krai": "挪德卡莱",
+        "snezhnaya": "至冬",
         "others": "其他",
         "type": "类型",
         "area": "地区",
@@ -220,6 +224,9 @@
         "npc_version": "对话版本",
         "npc_name": "名称",
         "npc_title": "称号",
+        "birth_points": "出生点",
+        "trigger_locations": "触发点",
+        "trigger_scene_position": "场景 {scene} · ({position})",
         "npc_restart": "重新开始",
         "npc_description": "查看日常对话及不同状态下的话题。可在条件中调整任务进度和其他状态。",
         "npc_conditions": "对话条件",

@@ -50,9 +50,10 @@ export function archive_classifications(item: Pick<ClassifiedPage, 'classificati
     return (item.classifications || []).filter(value => /^[1-9]\d*$/.test(value.id) && /^[1-9]\d*$/.test(value.group_id));
 }
 
-function classification_options(values: Map<string, string>): ArchiveClassificationOption[] {
+function classification_options(values: Map<string, string>, orders = new Map<string, number>()): ArchiveClassificationOption[] {
     const names = [...values.values()];
-    return [...values].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+    return [...values].sort(([a], [b]) => (orders.get(a) ?? Infinity) - (orders.get(b) ?? Infinity)
+        || a.localeCompare(b, 'en', { numeric: true }))
         .map(([id, name]) => ({ id, name, duplicate_name: names.filter(value => value === name).length > 1 }));
 }
 
@@ -66,12 +67,15 @@ export function archive_classification_groups(items: ClassifiedPage[]): ArchiveC
 
 export function archive_classification_children(items: ClassifiedPage[], group: string): ArchiveClassificationOption[] {
     const values = new Map<string, string>();
+    const orders = new Map<string, number>();
     for (const item of items.filter(item => item.show && classified_types.has(item.type))) {
         for (const value of archive_classifications(item)) {
-            if (value.group_id === group) values.set(value.id, entry_plain_text(value.name));
+            if (value.group_id !== group) continue;
+            values.set(value.id, entry_plain_text(value.name));
+            if (typeof value.order === 'number' && Number.isSafeInteger(value.order) && value.order >= 0) orders.set(value.id, value.order);
         }
     }
-    return classification_options(values);
+    return classification_options(values, orders);
 }
 
 export function filter_archive_classifications<T extends ClassifiedPage>(items: T[], group: string, child = 'all'): T[] {
