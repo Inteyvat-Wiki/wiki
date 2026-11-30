@@ -43,7 +43,7 @@
                                                 {{ get_task_title(task_map[task_name], task_name) }}
                                             </div>
                                             <el-text v-if="task_map[task_name]?.description" type="info" line-clamp="2">
-                                                <span v-html="task_map[task_name]?.description"></span>
+                                                <InlineText :text="task_map[task_name]?.description ?? ''" />
                                             </el-text>
                                         </div>
                                     </el-card>
@@ -58,7 +58,8 @@
 </template>
 
 <script setup lang="ts">
-import { get_page_data } from '~/utils/page';
+import { read_page_data } from '~/utils/page';
+import { with_consistent_content } from '~/utils/content_snapshot';
 import type { ChapterGroup, TaskPage, TaskPages } from '~/types/travel_log';
 
 const localePath = useLocalePath();
@@ -74,11 +75,11 @@ function get_task_title(task: TaskPage | undefined, fallback: string) {
 }
 
 onMounted(async () => {
-    [chapter_group.value, tasks.value] = await Promise.all([
-        get_page_data(useRoute().params.name as string, get_chapter_groups, get_chapter_group)
+    [chapter_group.value, tasks.value] = await with_consistent_content(scope => Promise.all([
+        read_page_data(useRoute().params.name as string, get_chapter_groups, get_chapter_group, scope)
             .then(({ items }) => items[0]),
-        get_tasks(),
-    ]);
+        get_tasks(scope),
+    ]));
 });
 
 useHead({

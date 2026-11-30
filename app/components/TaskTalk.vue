@@ -1,28 +1,42 @@
 <template>
     <section class="task-talk">
-        <el-collapse v-model="expanded_keys" class="talk-collapse">
-            <el-collapse-item name="talk">
-                <template #title>
-                    <div class="talk-title">
-                        <span v-if="is_subtitle" class="narration-title">
-                            <el-tag type="success" effect="plain">{{ $t(is_bubble ? 'travel-log.speech_bubble' : 'travel-log.narration') }}</el-tag>
-                            <el-text type="info" size="small">{{ narration_context }}</el-text>
-                        </span>
-                        <span v-else class="talk-title-text"><inline-text :text="talk_title" /></span>
-                        <el-button :icon="ElIconDocumentCopy" size="small" circle class="copy-button"
-                            :title="$t('travel-log.copy_dialog')" :aria-label="$t('travel-log.copy_dialog')"
-                            @mousedown.stop @keydown.stop @click.stop="copy_dialog" />
-                    </div>
+        <header class="talk-header">
+            <button type="button" class="talk-title" :aria-expanded="expanded" :aria-controls="body_id" @click="expanded = !expanded">
+                <el-icon class="talk-arrow" aria-hidden="true"><ElIconArrowRight /></el-icon>
+                <span v-if="is_subtitle" class="narration-title">
+                    <el-tag type="success" effect="plain">{{ $t(is_bubble ? 'travel-log.speech_bubble' : 'travel-log.narration') }}</el-tag>
+                    <el-text type="info" size="small">{{ narration_context }}</el-text>
+                </span>
+                <span v-else class="talk-title-text"><inline-text :text="talk_title" /></span>
+            </button>
+            <el-popover v-if="trigger_points.length" trigger="click" placement="bottom-end"
+                role="dialog" :aria-label="$t('travel-log.trigger_locations')"
+                width="min(24rem, calc(100vw - 32px))" :persistent="false">
+                <template #reference>
+                    <el-button size="small" plain>{{ $t('travel-log.trigger_locations') }} ({{ trigger_points.length }})</el-button>
                 </template>
+                <ol class="trigger-points" :aria-label="$t('travel-log.trigger_locations')">
+                    <li v-for="(point, index) in trigger_points" :key="index">
+                        {{ $t('travel-log.trigger_scene_position', { scene: point.scene_id, position: point.position.join(', ') }) }}
+                        <InlineText v-if="point.map_link" :text="point.map_link" />
+                    </li>
+                </ol>
+            </el-popover>
+            <el-button :icon="ElIconDocumentCopy" size="small" circle class="copy-button"
+                :title="$t('travel-log.copy_dialog')" :aria-label="$t('travel-log.copy_dialog')" @click="copy_dialog" />
+        </header>
+        <el-collapse-transition>
+            <div v-show="expanded" :id="body_id" class="talk-body">
                 <talk-dialogs ref="dialogs" :talk="dialog_talk" :mode="mode" :condition_values="condition_values"
+                    :talks="talks" :talk_key="talk_key"
                     :current_step="current_step" :step_keys="step_keys"
                     :segment="dialog_segment" :input_values="input_values"
                     :hide_initial_choice="segment?.selector_type === 'successor' && segment.candidate_keys.length > 1"
                     @initial_conditions="$emit('initial_conditions', $event)"
                     @select="(key, value) => $emit('select', key, value)"
                     @update:input_values="$emit('update:input_values', $event)" />
-            </el-collapse-item>
-        </el-collapse>
+            </div>
+        </el-collapse-transition>
     </section>
 </template>
 
@@ -35,6 +49,8 @@ import type { TaskFlowSegment } from '~/utils/task_flow';
 
 const props = defineProps<{
     talk: TaskTalk | TaskNarration | TaskBubbleSubtitle,
+    talks?: Record<number, TaskTalk>,
+    talk_key?: number,
     extra?: boolean,
     mode?: TalkDisplayMode,
     condition_values: TaskConditionValues,
@@ -49,7 +65,9 @@ defineEmits<{
     'update:input_values': [value: TaskConditionValues],
 }>();
 
-const expanded_keys = ref(props.extra ? [] : ['talk']);
+const expanded = ref(!props.extra);
+const body_id = useId();
+const trigger_points = computed(() => 'trigger_points' in props.talk ? props.talk.trigger_points : []);
 const dialogs = ref<InstanceType<typeof TalkDialogs>>();
 const is_bubble = computed(() => 'type' in props.talk && props.talk.type === 'speech_bubble');
 const is_subtitle = computed(() => 'type' in props.talk);
@@ -85,20 +103,30 @@ defineExpose({ get_dialog_text });
 </script>
 
 <style scoped>
-.talk-title {
+.talk-header, .talk-title {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+}
+
+.talk-title {
+    flex: 1;
     min-width: 0;
-    width: 100%;
-    padding-right: 12px;
-    box-sizing: border-box;
-    min-height: 30px;
+    min-height: 42px;
+    padding: 6px 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    text-align: start;
+    font: inherit;
     font-size: var(--el-font-size-medium);
     line-height: 1.5;
     font-weight: bold;
 }
+
+.talk-arrow { flex-shrink: 0; transition: transform var(--el-transition-duration); }
+.talk-title[aria-expanded="true"] .talk-arrow { transform: rotate(90deg); }
 
 .talk-title-text {
     min-width: 0;
@@ -123,19 +151,16 @@ defineExpose({ get_dialog_text });
     border-radius: 4px;
 }
 
-.talk-collapse {
-    border-top: 0;
-    border-bottom: 0;
-}
-
-:deep(.el-collapse-item__header) {
-    height: auto;
-    min-height: 42px;
-    padding: 6px 0;
-}
-
-:deep(.el-collapse-item__content) {
+.talk-body {
     padding-top: 12px;
-    padding-bottom: 0;
 }
+
+.trigger-points {
+    margin: 0;
+    padding-inline-start: 2em;
+    max-height: min(50vh, 24rem);
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.trigger-points li + li { margin-top: 6px; }
 </style>

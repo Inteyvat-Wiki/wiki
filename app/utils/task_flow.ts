@@ -167,6 +167,9 @@ export function build_task_flow(options: {
             // Explicit successors are continuations/menu choices, not competing entrances.
             if (next.length || options.initial_talk !== undefined) return next;
         }
+        // A completed step can still have an explicit closing conversation,
+        // but must not start another independent automatic/manual entrance.
+        if (finished(state)) return [];
         const automatic = available(talk_keys.filter(key => task.talks[key]!.begin_way === 'auto'));
         if (automatic.length) return get_trigger_candidates(task, automatic);
         return get_trigger_candidates(task,
@@ -393,7 +396,8 @@ export function build_task_flow(options: {
     let state = copy_flow_state(options.state);
     let previous: number | undefined;
     const rendered = new Set<number>();
-    while (!finished(state) && !failed(state)) {
+    while (!failed(state)) {
+        if (finished(state) && previous === undefined) break;
         const available = options.initial_talk !== undefined && previous === undefined
             ? [options.initial_talk]
             : options.initial_talk !== undefined && !options.follow_successors ? [] : candidates(previous, state);

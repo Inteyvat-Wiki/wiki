@@ -9,18 +9,18 @@
             </div>
             <div class="operation-items">
                 <div v-for="item in operation.items" :key="item.id" class="operation-item">
-                    <NuxtLink v-if="item.page" :to="localePath(`/travel-log/quest-item/${item.page}`)" custom
+                    <NuxtLink v-if="item.page" :to="localePath(item_link(item.page))" custom
                         v-slot="{ href, navigate }">
                         <el-link :href="href ?? undefined" :underline="false" class="item-link" @click="navigate">
                             <img v-if="item.icon" :src="item.icon" alt="" class="item-icon" />
-                            <span v-if="item.name" v-html="item.name"></span>
+                            <InlineText v-if="item.name" :text="item.name" :links="false" />
                             <span v-else>{{ $t('travel-log.item_operation.item_id', { id: item.id }) }}</span>
                         </el-link>
                     </NuxtLink>
                     <template v-else>
                         <img v-if="item.icon" :src="item.icon" alt="" class="item-icon" />
                         <el-text>
-                            <span v-if="item.name" v-html="item.name"></span>
+                            <InlineText v-if="item.name" :text="item.name" :links="false" />
                             <span v-else>{{ $t('travel-log.item_operation.item_id', { id: item.id }) }}</span>
                         </el-text>
                     </template>
@@ -34,16 +34,16 @@
                     </el-text>
                     <div class="choice-items">
                         <template v-for="item in operation.choices" :key="item.id">
-                            <NuxtLink v-if="item.page" :to="localePath(`/travel-log/quest-item/${item.page}`)" custom
+                            <NuxtLink v-if="item.page" :to="localePath(item_link(item.page))" custom
                                 v-slot="{ href, navigate }">
                                 <el-link :href="href ?? undefined" :underline="false" class="item-link" @click="navigate">
                                     <img v-if="item.icon" :src="item.icon" alt="" class="item-icon" />
-                                    <span v-if="item.name" v-html="item.name"></span>
+                                    <InlineText v-if="item.name" :text="item.name" :links="false" />
                                     <span v-else>{{ $t('travel-log.item_operation.item_id', { id: item.id }) }}</span>
                                 </el-link>
                             </NuxtLink>
                             <el-text v-else>
-                                <span v-if="item.name" v-html="item.name"></span>
+                                <InlineText v-if="item.name" :text="item.name" :links="false" />
                                 <span v-else>{{ $t('travel-log.item_operation.item_id', { id: item.id }) }}</span>
                             </el-text>
                         </template>
@@ -59,11 +59,18 @@
 
 <script setup lang="ts">
 import type { TaskOperation, TaskItemOperation } from '~/types/travel_log';
+import { INLINE_LINK_CATEGORIES, inline_link_category } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import type { TaskItemPage } from '@inteyvat-wiki/wiki-contracts/task';
 
 const props = defineProps<{ operations?: TaskOperation[] }>();
 const localePath = useLocalePath();
 const item_operations = computed(() => (props.operations || [])
     .filter((operation): operation is TaskItemOperation => operation.type === 'item'));
+function item_link(page: TaskItemPage) {
+    const category = inline_link_category(page.category);
+    if (!category) throw new Error(`Unsupported item page category: ${page.category}`);
+    return `${INLINE_LINK_CATEGORIES[category].path}/${page.id}`;
+}
 </script>
 
 <style scoped>

@@ -53,7 +53,7 @@
                                     </div>
                                     <el-text v-if="task.chapter" type="info">{{ task.chapter }}</el-text>
                                     <el-text v-if="task.description" line-clamp="2">
-                                        <span v-html="task.description"></span>
+                                        <InlineText :text="task.description" />
                                     </el-text>
                                 </div>
                             </el-card>

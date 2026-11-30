@@ -24,10 +24,10 @@
                         {{ task.chapter }}
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.description" :label="$t('travel-log.description')">
-                        <div v-html="task.description"></div>
+                        <div><InlineText :text="task.description" /></div>
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.unlock_description" :label="$t('travel-log.unlock_description')">
-                        <div v-html="task.unlock_description"></div>
+                        <div><InlineText :text="task.unlock_description" /></div>
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.previous_tasks.length > 0" :label="$t('travel-log.prev_tasks')">
                         <div class="task-links">
@@ -139,6 +139,7 @@
                                             <task-talk v-for="item in visible_extra_talks" :key="item.key"
                                                 :ref="instance => set_talk_ref(`extra-${item.key}`, instance)"
                                                 :talk="item.talk" :extra="true"
+                                                :talks="task.talks" :talk_key="item.key"
                                                 :mode="talk_display_mode" :condition_values="optional_condition_values"
                                                 :current_step="current_step_key" :step_keys="step_keys"
                                                 @initial_conditions="set_talk_initial_conditions(`extra-${item.key}`, $event)" />
@@ -159,7 +160,8 @@
 </template>
 
 <script setup lang="ts">
-import { get_page_data } from '~/utils/page';
+import { read_page_data } from '~/utils/page';
+import { with_consistent_content } from '~/utils/content_snapshot';
 import type {
     Task,
     TaskPage,
@@ -418,11 +420,13 @@ onMounted(async () => {
     if (saved_mode === 'both' || saved_mode === 'options_only' || saved_mode === 'bubbles_only') {
         talk_display_mode.value = saved_mode;
     }
-    tasks.value = await get_tasks();
-    const { items } = await get_page_data(
-        route.params.name as string, async () => tasks.value || [], get_task,
-    );
-    task.value = items[0];
+    const loaded = await with_consistent_content(async scope => {
+        const pages = await get_tasks(scope);
+        const { items } = await read_page_data(route.params.name as string, async () => pages, get_task, scope);
+        return { pages, task: items[0] };
+    });
+    tasks.value = loaded.pages;
+    task.value = loaded.task;
     const container = document.querySelector<HTMLElement>('.page-scrollbar .el-scrollbar__wrap');
     if (container) {
         scroll_container.value = container;
