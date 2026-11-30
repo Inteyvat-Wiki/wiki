@@ -23,7 +23,7 @@
             <template v-if="failure">{{ $t('map.scene_failed') }} <el-button link @click="index ? load_scene() : initialize()">{{ $t('map.retry') }}</el-button></template>
             <template v-else>{{ $t('map.loading') }}</template>
         </div>
-        <div v-else-if="location_request.invalid" class="map-status" role="status">{{ $t('map.location_invalid') }}</div>
+        <div v-else-if="location_request.invalid || missing_place" class="map-status" role="status">{{ $t('map.location_invalid') }}</div>
         <el-drawer v-model="show_settings" :title="$t('map.settings')" size="min(520px, 95vw)">
             <template v-if="scene">
                 <el-input v-model="search" clearable :placeholder="$t('map.place_search')" />
@@ -77,13 +77,17 @@ import type { TaskConditionValues } from '~/utils/task_condition';
 import { resolve_map_mask_previews } from '~/utils/map_mask_conditions';
 import { map_condition_scope } from '~/utils/map_condition_scope';
 import { map_height_hits } from '~~/shared/map_heights';
-import { resolve_map_location, map_location_position } from '~~/shared/map_location';
+import { resolve_map_location, map_location_position, map_place_marker } from '~~/shared/map_location';
 import type { MapArea, MapCoordinate, MapMarker, MapRegion, MapScene, MapSceneIndex, MapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/map';
 const { locale } = useI18n();
 const route = useRoute(), router = useRouter();
 const index = ref<MapSceneIndex>(), scene = shallowRef<MapScene>();
 const location_request = computed(() => index.value ? resolve_map_location(route.query, index.value.scenes) : { location: null, invalid: false });
 const location_point = shallowRef<MapCoordinate | null>(null);
+const missing_place = computed(() => {
+    const location = location_request.value.location;
+    return location && 'place' in location && scene.value?.id === location.scene && !map_place_marker(location, scene.value);
+});
 const task_dependencies = shallowRef<MapTaskDependencies>();
 const scene_id = ref('teyvat'), selections = ref<Record<string, string>>({}), layer = ref(''), target = ref<MapCoordinate | null>(null);
 const target_bounds = ref<MapScene['bounds'] | null>(null);
@@ -100,7 +104,8 @@ const show_map_conditions = ref(false), show_condition_details = ref(false), sel
 const selected_mask = computed(() => scene.value?.maskGroups?.find(group => group.id === selected_mask_id.value));
 const condition_scope = computed(() => map_condition_scope(scene.value, selected_mask_id.value, layer.value));
 const has_map_conditions = computed(() => !!(scene.value?.maskGroups?.length || scene.value?.maskConditions?.length
-    || scene.value?.layers.some(floor => floor.condition || floor.labelVariants?.length)));
+    || scene.value?.layers.some(floor => floor.condition || floor.labelVariants?.length)
+    || condition_scope.value.conditions.length || condition_scope.value.choices.length));
 const has_scoped_conditions = computed(() => !!(condition_scope.value.conditions.length || condition_scope.value.choices.length));
 watch(show_map_conditions, enabled => {
     if (!enabled) { show_condition_details.value = false; selected_mask_id.value = ''; }
@@ -169,6 +174,7 @@ async function load_scene() {
         layer.value = ''; target.value = null; target_bounds.value = null; search.value = ''; scene.value = value;
         let conditions: unknown; try { conditions = JSON.parse(localStorage.getItem(condition_key()) || 'null'); } catch { conditions = null; }
         condition_values.value = valid_map_condition_values(value.maskConditions, conditions, value.states);
+        show_condition_details.value = show_map_conditions.value && has_scoped_conditions.value;
         apply_location();
     } catch { if (current === request) { failure.value = true; scene.value = undefined; } }
     finally { if (current === request) loading.value = false; }
@@ -183,7 +189,15 @@ async function initialize() {
 }
 function apply_location() {
     const location = location_request.value.location;
-    location_point.value = location && location.scene === scene.value?.id ? map_location_position(location) : null;
+    location_point.value = null;
+    if (!location || location.scene !== scene.value?.id) return;
+    if ('place' in location) {
+        const marker = map_place_marker(location, scene.value);
+        if (marker) { locate(marker); location_point.value = marker.position; }
+        else target.value = null;
+        return;
+    }
+    location_point.value = map_location_position(location);
     if (location_point.value) { target_bounds.value = null; target.value = { ...location_point.value }; }
 }
 async function sync_location() {
@@ -196,13 +210,13 @@ async function sync_location() {
 }
 async function change_scene() {
     location_point.value = null;
-    if (['scene', 'x', 'z'].some(key => route.query[key] !== undefined)) {
-        const query = { ...route.query }; delete query.scene; delete query.x; delete query.z;
+    if (['scene', 'x', 'z', 'place'].some(key => route.query[key] !== undefined)) {
+        const query = { ...route.query }; delete query.scene; delete query.x; delete query.z; delete query.place;
         await router.replace({ query });
     }
     await load_scene();
 }
-watch(() => [route.query.scene, route.query.x, route.query.z], sync_location);
+watch(() => [route.query.scene, route.query.x, route.query.z, route.query.place], sync_location);
 function locate(marker: MapMarker) {
     if (!marker_kinds.value.includes(marker.kind)) marker_kinds.value.push(marker.kind);
     layer.value = marker.layerId || ''; target_bounds.value = null; target.value = { x: marker.position.x, y: marker.position.y }; show_settings.value = false;

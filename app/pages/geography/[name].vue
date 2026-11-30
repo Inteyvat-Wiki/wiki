@@ -18,7 +18,10 @@
                                     {{ $t(`geography.${geography.area}`) }}
                                 </el-descriptions-item>
                                 <el-descriptions-item :label="$t('geography.description')">
-                                    <div v-html="geography.description"></div>
+                                    <div><InlineText :text="geography.description" /></div>
+                                </el-descriptions-item>
+                                <el-descriptions-item v-if="geography.map_link" :label="$t('geography.location')">
+                                    <InlineText :text="geography.map_link" />
                                 </el-descriptions-item>
                             </el-descriptions>
                         </el-card>
@@ -40,7 +43,7 @@
                         <el-card>
                             <el-descriptions border :column="1">
                                 <el-descriptions-item v-for="tab in geography.tabs" :key="tab.name" :label="tab.name">
-                                    <div v-html="tab.description"></div>
+                                    <div><InlineText :text="tab.description" /></div>
                                 </el-descriptions-item>
                             </el-descriptions>
                         </el-card>

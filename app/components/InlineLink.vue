@@ -7,20 +7,21 @@
     <NuxtLink v-else-if="entry && info" :to="localePath(`${INLINE_LINK_CATEGORIES[entry.category].path}/${entry.id}`)" custom v-slot="{ href, navigate }">
         <el-link :href="href ?? undefined" :underline="false" class="inline-link" @click="navigate">
             <img v-if="entry.style === 'icon' && info.icon" :src="info.icon" alt="" />
-            <slot><span v-html="info.name"></span></slot>
+            <slot><InlineText :text="info.name" :links="false" /></slot>
         </el-link>
     </NuxtLink>
     <span v-else><slot>{{ entry?.id }}</slot></span>
 </template>
 
 <script setup lang="ts">
-import { INLINE_LINK_CATEGORIES, map_location_path } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { INLINE_LINK_CATEGORIES, map_location_path, map_place_path } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import type { InlineLinkToken, InlineLinkInfo } from '@inteyvat-wiki/wiki-contracts/inline_link';
 
 const props = defineProps<InlineLinkToken>();
 const localePath = useLocalePath();
-const entry = computed(() => props.category === 'map' ? null : props);
-const map_target = computed(() => props.category === 'map' ? map_location_path(props) : null);
+const entry = computed(() => props.category === 'map' || props.category === 'map-place' ? null : props);
+const map_target = computed(() => props.category === 'map' ? map_location_path(props)
+    : props.category === 'map-place' ? map_place_path(props.id) : null);
 const info = ref<InlineLinkInfo>();
 const { locale } = useI18n();
 let request = 0;

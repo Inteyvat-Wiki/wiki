@@ -11,7 +11,10 @@
                 <el-descriptions :column="1" border>
                     <el-descriptions-item :label="$t('travel-log.npc_name')">{{ npc.name }}</el-descriptions-item>
                     <el-descriptions-item v-if="npc.title" :label="$t('travel-log.npc_title')">
-                        <span v-html="npc.title"></span>
+                        <InlineText :text="npc.title" />
+                    </el-descriptions-item>
+                    <el-descriptions-item v-if="birth_links.length" :label="$t('travel-log.birth_points')">
+                        <MapPointLinks :links="birth_links" />
                     </el-descriptions-item>
                 </el-descriptions>
             </el-card>
@@ -27,6 +30,7 @@ import type { Npc } from '@inteyvat-wiki/wiki-contracts/npc';
 const route = useRoute();
 const localePath = useLocalePath();
 const npc = ref<Npc>();
+const birth_links = computed(() => npc.value?.birth_points.flatMap(point => point.map_link ? [point.map_link] : []) ?? []);
 const dialogue_workspace = ref<{ restart: () => void }>();
 
 onMounted(async () => { npc.value = await get_npc(String(route.params.name)); });

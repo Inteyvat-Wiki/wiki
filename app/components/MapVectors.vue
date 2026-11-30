@@ -4,6 +4,7 @@
 import type { Map as LeafletMap, LayerGroup, Layer, Path } from 'leaflet';
 import type { MapArea, MapMarker, MapRegion, MapScene } from '@inteyvat-wiki/wiki-contracts/map';
 import { map_layer_label } from '~~/shared/map_display';
+import { map_popup } from '../utils/map_popup';
 
 const props = defineProps<{ map: LeafletMap; markers: MapMarker[]; regions: MapRegion[]; areas: MapArea[];
     layer: string; layerMarkerIcons?: MapScene['layerMarkerIcons'];
@@ -15,12 +16,7 @@ const colors: Record<MapMarker['kind'], string> = { teleport: '#6bc4dc', statue:
     viewpoint: '#a8dfaa', place: '#f6e2b8', npc: '#efa6c5', label: '#fff' };
 function text(value: string) { const element = document.createElement('span'); element.textContent = value; return element; }
 function record_popup(label: string, description: string, recordId?: string) {
-    const popup = document.createElement('div');
-    if (label) { const title = document.createElement('strong'); title.textContent = label; title.className = 'map-popup-title'; popup.append(title); }
-    if (description) { const paragraph = document.createElement('p'); paragraph.textContent = description; paragraph.className = 'marker-description'; popup.append(paragraph); }
-    if (recordId) { const button = document.createElement('button'); button.textContent = props.recordLabel; button.className = 'record-link';
-        button.addEventListener('click', () => emit('record', recordId)); popup.append(button); }
-    return popup;
+    return map_popup(label, description, recordId ? { label: props.recordLabel, open: () => emit('record', recordId) } : undefined);
 }
 const popup_options = { minWidth: 240, maxWidth: 300, maxHeight: 280,
     autoPanPaddingTopLeft: [20, 150] as [number, number], autoPanPaddingBottomRight: [20, 30] as [number, number] };

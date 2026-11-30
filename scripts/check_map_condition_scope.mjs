@@ -4,7 +4,7 @@ const jiti = createJiti(import.meta.url, { fsCache: false });
 const { map_condition_scope, unique_map_conditions } = await jiti.import('../app/utils/map_condition_scope.ts');
 const { sort_map_task_conditions, set_map_condition_value } = await jiti.import('../app/utils/map_task_dependencies.ts');
 const { resolve_map_mask_previews } = await jiti.import('../app/utils/map_mask_conditions.ts');
-const { map_layer_label } = await jiti.import('../shared/map_display.ts');
+const { map_layer_label, map_visible } = await jiti.import('../shared/map_display.ts');
 const step = (id, task, number) => ({ id, type: 'step', task, step: number, state: 'finished', title: task, subtitle: '' });
 const predicate = key => ({ op: 'selected', key, values: ['fulfilled'] });
 const before = step('before', 'prelude', 3), unlock = step('unlock', 'cave', 5), rename = step('rename', 'cave', 10);
@@ -47,6 +47,25 @@ const explicit = { ...scene, layers: [{ id: 'plain', groupId: 'plain', label: 'O
 const explicitScope = map_condition_scope(explicit, '', 'plain');
 assert.deepEqual(explicitScope.groups.map(group => group.id), ['first-floor']);
 assert.deepEqual(explicitScope.choices.map(choice => choice.id), ['manual']);
+
+// A scene with no floors or masks still exposes global boundary and label states.
+// Unrelated floor-only choices remain scoped; preview controls aren't duplicated.
+const globalChoice = { id: 'boundary', label: 'Boundary', options: [{ id: 'fulfilled', label: 'Visible' }] };
+const globalScene = { ...scene, layers: [], overlays: [], maskGroups: [], maskConditions: [],
+    markers: [{id: 'global-label', labelVariants: [{label: 'New', condition: predicate('name')}]}],
+    regions: [{id: 'boundary', condition: {op: 'all', args: [predicate('boundary'), predicate('name')]}}],
+    states: [...scene.states, globalChoice, {id: 'unused', options: []}],
+};
+const globalScope = map_condition_scope(globalScene, '', '');
+assert.deepEqual(globalScope.conditions, [rename]);
+assert.deepEqual(globalScope.choices, [globalChoice]);
+const globalStates = resolve_map_mask_previews([], {boundary: 'fulfilled'}, {rename: 'finished'}, undefined, globalScene.states).states;
+assert.equal(map_visible(globalScene.regions[0].condition, globalStates, false), true);
+assert.equal(map_visible(globalScene.regions[0].condition, {}, false), false);
+const globalOverlayScene = {...globalScene, markers: [], regions: [], overlays: [{id: 'boundary-image', condition: predicate('boundary')}]};
+assert.deepEqual(map_condition_scope(globalOverlayScene, '', '').choices, [globalChoice]);
+assert.deepEqual(map_condition_scope({...globalOverlayScene, maskGroups: [{id: 'click', overlayIds: ['boundary-image'], conditionIds: []}]}, '', '').choices, []);
+assert.deepEqual(map_condition_scope({...globalOverlayScene, maskGroups: [{id: 'click', overlayIds: ['boundary-image'], conditionIds: []}]}, 'click', '').choices, [globalChoice]);
 
 // The merged list shares the existing map-only ordering and propagation. A
 // visible successor also updates predecessors from the other selected source.

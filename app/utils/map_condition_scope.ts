@@ -23,6 +23,7 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
     const floors = selectedFloor ? scene.layers.filter(floor => floor.groupId === selectedFloor.groupId) : [];
     const floorIds = new Set(floors.map(floor => floor.id));
     const overlayIds = new Set(selectedMask?.overlayIds || []);
+    const maskOverlayIds = new Set((scene.maskGroups || []).flatMap(group => group.overlayIds));
     const groupIds = new Set(selectedMask?.conditionIds || []), keys = new Set<string>();
     const predicate = (value?: MapPredicate) => {
         if (value?.op === 'selected') keys.add(value.key);
@@ -34,13 +35,15 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
     }
     for (const overlay of scene.overlays) {
         if (overlay.layerId && floorIds.has(overlay.layerId)) overlayIds.add(overlay.id);
-        if (overlayIds.has(overlay.id)) predicate(overlay.condition);
+        // Unscoped scene/boundary images need controls even without a floor or
+        // a clickable mask. Mask images retain their existing click-to-inspect scope.
+        if (overlayIds.has(overlay.id) || !overlay.layerId && !maskOverlayIds.has(overlay.id)) predicate(overlay.condition);
     }
-    for (const marker of scene.markers) if (marker.layerId && floorIds.has(marker.layerId)) {
+    for (const marker of scene.markers) if (!marker.layerId || floorIds.has(marker.layerId)) {
         predicate(marker.condition);
         for (const variant of marker.labelVariants || []) predicate(variant.condition);
     }
-    for (const region of scene.regions) if (region.layerId && floorIds.has(region.layerId)) predicate(region.condition);
+    for (const region of scene.regions) if (!region.layerId || floorIds.has(region.layerId)) predicate(region.condition);
     const groups = (scene.maskConditions || []).filter(group => groupIds.has(group.id)
         || group.overlayIds.some(id => overlayIds.has(id)) || keys.has(group.previewKey));
     const choices = scene.states.filter(choice => keys.has(choice.id));

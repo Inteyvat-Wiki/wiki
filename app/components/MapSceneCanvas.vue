@@ -89,7 +89,7 @@ onBeforeUnmount(() => { map.value?.off('moveend zoomend', update_viewport); map.
 <style scoped>
 .scene-canvas { height: 100%; width: 100%; background: #24282b; }
 :deep(.marker-description) { white-space: pre-wrap; max-width: 320px; }
-:deep(.map-popup-title) { display: block; margin-bottom: 6px; }
+:deep(.map-popup-title) { display: block; margin-bottom: 6px; white-space: pre-wrap; }
 :deep(.record-link) { border: 0; background: none; padding: 0; color: #23819b; cursor: pointer; }
 :deep(.map-place-label) { background: transparent; border: 0; box-shadow: none; color: #fff; font-weight: 600; text-shadow: 0 1px 3px #191919, 0 0 3px #191919; }
 :deep(.map-place-label::before) { display: none; }

@@ -3,9 +3,10 @@ import './check_map_heights.mjs';
 import './check_map_task_dependencies.mjs';
 import './check_map_mask_replay.mjs';
 import './check_map_condition_scope.mjs';
+import './check_map_text.mjs';
 import { createJiti } from 'jiti';
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { resolve_map_location, map_location_position } = await jiti.import('../shared/map_location.ts');
+const { resolve_map_location, map_location_position, map_place_marker } = await jiti.import('../shared/map_location.ts');
 const linkScenes = [{ id: 'teyvat' }, { id: 'enkanomiya' }];
 const linked = resolve_map_location({scene:'enkanomiya', x:'0', z:'-45.25'}, linkScenes);
 assert.deepEqual(linked, { location:{scene:'enkanomiya',x:0,z:-45.25}, invalid:false });
@@ -14,6 +15,16 @@ assert.deepEqual(resolve_map_location({}, linkScenes), {location:null, invalid:f
 for(const query of [{scene:'missing',x:'1',z:'2'}, {scene:'teyvat',x:'1'}, {scene:'teyvat',x:['1','2'],z:'3'}])
     assert.deepEqual(resolve_map_location(query, linkScenes), {location:null, invalid:true});
 console.log('Map location links validate scene membership and project game x/z without using height');
+const placeScenes = [{id:'teyvat',placeIds:[]}, {id:'enkanomiya',placeIds:['point-5-1']}];
+const place = resolve_map_location({place:'point-5-1'}, placeScenes);
+assert.deepEqual(place, {location:{scene:'enkanomiya',place:'point-5-1'},invalid:false});
+const marker = {id:'point-5-1',kind:'teleport',position:{x:0,y:-23},layerId:'lower'};
+assert.equal(map_place_marker(place.location,{id:'enkanomiya',markers:[marker]}), marker);
+assert.equal(map_place_marker(place.location,{id:'teyvat',markers:[marker]}), undefined);
+assert.equal(map_place_marker(place.location,{id:'enkanomiya',markers:[{...marker,kind:'label'}]}), undefined);
+for (const query of [{place:'unknown'}, {place:['point-5-1']}, {place:''}, {place:'../path'},
+    {place:'point-5-1',scene:'teyvat'}, {place:'point-5-1',x:'3'}])
+    assert.deepEqual(resolve_map_location(query, placeScenes), {location:null,invalid:true});
 const { select_map_records } = await jiti.import('../shared/map_catalogue.ts');
 const item = index => ({ id: `point-3-${index}`, label: `Point ${index}`, kind: 'point', description: '',
     details: [], relations: [], texts: [{ label: 'Original', text: index === 41 ? '神的棋盘' : 'A scene point' }], issues: [] });
