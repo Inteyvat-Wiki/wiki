@@ -30,6 +30,7 @@ const item = index => ({ id: `point-3-${index}`, label: `Point ${index}`, kind: 
     details: [], relations: [], texts: [{ label: 'Original', text: index === 41 ? '神的棋盘' : 'A scene point' }], issues: [] });
 const catalogue = { schema: 1, items: Array.from({ length: 85 }, (_, index) => item(index)) };
 assert.equal(select_map_records(catalogue, {}).items.length, 40);
+assert.equal(select_map_records({ schema: 1, items: [{ ...item(41), label: '', description: '' }] }, {}).total, 1);
 assert.equal(select_map_records(catalogue, { offset: 80 }).items.length, 5);
 assert.equal(select_map_records(catalogue, { search: '神的棋盘' }).items[0].id, 'point-3-41');
 assert.equal(select_map_records(catalogue, { id: 'point-3-12' }).total, 1);
@@ -38,7 +39,26 @@ assert.throws(() => select_map_records(catalogue, { offset: NaN }), /offset/);
 assert.throws(() => select_map_records({ schema: 1, items: [{ ...item(1), rawFields: {} }] }, {}), /Invalid/);
 console.log('Map catalogue contract, filtering and pagination checks passed');
 const { map_defaults, valid_map_selections, map_visible, map_layer_label, map_image_corners, image_affine, map_edge_mask, map_layer_context, map_overlay_bounds, map_group_centers, map_nearest_group } = await jiti.import('../shared/map_display.ts');
-const { map_area_bounds } = await jiti.import('../shared/map_display.ts');
+const { map_area_bounds, map_marker_visible_at_zoom, map_display_markers } = await jiti.import('../shared/map_display.ts');
+for (const [marker, expected] of [
+    [{kind:'place'}, [false, false, false, true]],
+    [{kind:'place', minZoom:-2}, [false, false, false, true]],
+    [{kind:'place', minZoom:0}, [false, false, false, false]],
+    [{kind:'teleport'}, [false, true, true, true]],
+    [{kind:'statue'}, [true, true, true, true]],
+    [{kind:'label', labelMinZoom:-1}, [false, false, false, true]],
+]) assert.deepEqual([-4,-3,-2,-1].map(zoom => map_marker_visible_at_zoom(marker, zoom)), expected);
+{
+    const label = (id, x, extra={}) => ({id, kind:'label', label:'Town', position:{x,y:5}, ...extra});
+    const first=label('first',-.1), copy=label('copy',.32), far=label('far',.72), otherFloor=label('floor',0,{layerId:'lower'});
+    const icon=label('icon',0,{kind:'place'}), rename=label('renamed',0,{label:'Village',
+        labelVariants:[{label:'Town',condition:{op:'selected',key:'quest',values:['done']}}]});
+    const markers=Object.freeze([first,copy,far,otherFloor,icon,rename]);
+    assert.deepEqual(map_display_markers(markers,{}),[first,far,otherFloor,icon,rename]);
+    // The selected duplicate retains its field identity but never moves the anchor for the next comparison.
+    assert.deepEqual(map_display_markers(markers,{quest:'done'},'copy'),[copy,far,otherFloor,icon]);
+    assert.equal(map_display_markers(markers,{quest:'done'},'renamed')[0],rename);
+}
 const { valid_map_condition_values } = await jiti.import('../shared/map_display.ts');
 const { evaluate_task_conditions, evaluate_external_task_conditions, create_number_intervals } = await jiti.import('../app/utils/task_condition.ts');
 const questCondition={id:'quest',title:'Quest',subtitle:'Original step',type:'step',task:null,step:123,state:'finished'};

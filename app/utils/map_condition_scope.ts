@@ -16,8 +16,10 @@ export function unique_map_conditions(conditions: TaskCondition[]): TaskConditio
  */
 export function map_condition_scope(scene: MapScene | undefined, maskId: string, layerId: string): {
     groups: MapMaskConditions[]; conditions: TaskCondition[]; choices: MapStateChoice[];
+    inferredNames: Map<string, Array<{ from: string; to: string; step: number }>>;
 } {
-    if (!scene) return { groups: [], conditions: [], choices: [] };
+    const inferredNames = new Map<string, Array<{ from: string; to: string; step: number }>>();
+    if (!scene) return { groups: [], conditions: [], choices: [], inferredNames };
     const selectedMask = scene.maskGroups?.find(group => group.id === maskId);
     const selectedFloor = scene.layers.find(floor => floor.id === layerId);
     const floors = selectedFloor ? scene.layers.filter(floor => floor.groupId === selectedFloor.groupId) : [];
@@ -29,9 +31,22 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
         if (value?.op === 'selected') keys.add(value.key);
         else if (value?.op === 'all' || value?.op === 'any') value.args.forEach(predicate);
     };
+    const byChoice = new Map(scene.states.map(choice => [choice.id, choice.taskCondition]));
+    const names = (feature: Pick<MapScene['markers'][number], 'label' | 'labelVariants'>) => {
+        for (const variant of feature.labelVariants || []) {
+            predicate(variant.condition);
+            if (variant.completionEvidence !== 'inferred' || variant.condition.op !== 'selected') continue;
+            const step = byChoice.get(variant.condition.key);
+            if (!step) continue;
+            const id = step.id;
+            const pairs = inferredNames.get(id) || [];
+            if (!pairs.some(p => p.from === feature.label && p.to === variant.label)) pairs.push({ from:feature.label, to:variant.label, step:step.step });
+            inferredNames.set(id, pairs);
+        }
+    };
     for (const floor of floors) {
         predicate(floor.condition);
-        for (const variant of floor.labelVariants || []) predicate(variant.condition);
+        names(floor);
     }
     for (const overlay of scene.overlays) {
         if (overlay.layerId && floorIds.has(overlay.layerId)) overlayIds.add(overlay.id);
@@ -39,10 +54,14 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
         // a clickable mask. Mask images retain their existing click-to-inspect scope.
         if (overlayIds.has(overlay.id) || !overlay.layerId && !maskOverlayIds.has(overlay.id)) predicate(overlay.condition);
     }
-    for (const marker of scene.markers) if (!marker.layerId || floorIds.has(marker.layerId)) {
-        predicate(marker.condition);
-        for (const variant of marker.labelVariants || []) predicate(variant.condition);
+    // Group selection scopes the controls, never the display state of the names themselves.
+    const renameIds = new Set(selectedMask?.renameIds || []);
+    for (const marker of scene.markers) {
+        const local = !marker.layerId || floorIds.has(marker.layerId);
+        if (local) predicate(marker.condition);
+        if (marker.kind === 'label' ? renameIds.has(marker.id) : local) names(marker);
     }
+    for (const area of scene.areas || []) if (renameIds.has(area.id)) names(area);
     for (const region of scene.regions) if (!region.layerId || floorIds.has(region.layerId)) predicate(region.condition);
     const groups = (scene.maskConditions || []).filter(group => groupIds.has(group.id)
         || group.overlayIds.some(id => overlayIds.has(id)) || keys.has(group.previewKey));
@@ -54,5 +73,5 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
     const previewKeys = new Set((scene.maskConditions || []).map(group => group.previewKey));
     // An exported choice without a task binding stays an explicit choice. Do not
     // manufacture a quest identity or dependency by parsing its label/key.
-    return { groups, conditions, choices: choices.filter(choice => !choice.taskCondition && !previewKeys.has(choice.id)) };
+    return { groups, conditions, inferredNames, choices: choices.filter(choice => !choice.taskCondition && !previewKeys.has(choice.id)) };
 }

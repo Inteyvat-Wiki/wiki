@@ -24,7 +24,7 @@ const scene = {
     maskGroups: [{ id: 'chosen', overlayIds: ['surface'], conditionIds: ['clicked'] }],
     states: [{ id: 'name', taskCondition: rename }],
 };
-assert.deepEqual(map_condition_scope(undefined, '', ''), { groups: [], conditions: [], choices: [] });
+assert.deepEqual(map_condition_scope(undefined, '', ''), { groups: [], conditions: [], choices: [], inferredNames:new Map() });
 assert.equal(map_condition_scope(scene, '', '').conditions.length, 0);
 assert.deepEqual(map_condition_scope(scene, 'chosen', '').conditions, [before, rename]);
 const scope = map_condition_scope(scene, 'chosen', 'first');
@@ -66,6 +66,19 @@ const globalOverlayScene = {...globalScene, markers: [], regions: [], overlays: 
 assert.deepEqual(map_condition_scope(globalOverlayScene, '', '').choices, [globalChoice]);
 assert.deepEqual(map_condition_scope({...globalOverlayScene, maskGroups: [{id: 'click', overlayIds: ['boundary-image'], conditionIds: []}]}, '', '').choices, []);
 assert.deepEqual(map_condition_scope({...globalOverlayScene, maskGroups: [{id: 'click', overlayIds: ['boundary-image'], conditionIds: []}]}, 'click', '').choices, [globalChoice]);
+
+// Only the inspected group exposes its renames. Selecting another floor/nearby group cannot leak them.
+const namedVariant = {label:'Replacement',condition:predicate('name'),completionEvidence:'inferred'};
+const nameScene = {...scene, markers:[{id:'pin',kind:'label',label:'Old',labelVariants:[namedVariant]}],
+    areas:[{id:'area',label:'Old',labelVariants:[namedVariant]}], maskGroups:[
+        {id:'named',overlayIds:[],conditionIds:[],renameIds:['pin','area']},
+        {id:'unrelated',overlayIds:[],conditionIds:[]}]};
+for (const id of ['', 'unrelated']) {
+    const isolated=map_condition_scope(nameScene,id,'');
+    assert(!isolated.conditions.some(c=>c.id===rename.id)); assert.equal(isolated.inferredNames.size,0);
+}
+const local=map_condition_scope(nameScene,'named','');
+assert.deepEqual(local.conditions,[rename]); assert.equal(local.inferredNames.get(rename.id).length,1);
 
 // The merged list shares the existing map-only ordering and propagation. A
 // visible successor also updates predecessors from the other selected source.

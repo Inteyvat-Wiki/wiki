@@ -6,7 +6,7 @@ import { createSSRApp, h } from 'vue';
 import { parse } from 'vue/compiler-sfc';
 import { renderToString } from '@vue/server-renderer';
 
-const jiti = createJiti(import.meta.url, {fsCache:false});
+const jiti = createJiti(import.meta.url, {fsCache:false, alias:{'~~':process.cwd()}});
 const plain = '<img src=x onerror="bad()"> &amp;\n{NICKNAME} [[iw:material/meat]]';
 const escaped = '&lt;img src=x onerror=&quot;bad()&quot;&gt; &amp;amp;\n{NICKNAME} [[iw:material/meat]]';
 
@@ -39,7 +39,7 @@ finally {
 const { template } = parse(readFileSync(new URL('../app/components/MapRecordDetail.vue', import.meta.url), 'utf8')).descriptor;
 for (const dungeonLink of [undefined, { category:'geography', id:'domain' }]) {
     const html = await renderToString(createSSRApp({ template:template.content, components:{InlineText, InlineLink:link},
-        data:() => ({ item:{label:escaped, description:escaped}, dungeonLink, failure:false, loading:false }),
+        data:() => ({ item:{label:escaped, description:escaped}, dungeonLink, image:undefined, failure:false, loading:false }),
     }));
     const literal = '<span>' + escaped + '</span>';
     assert(html.includes('<p>' + literal + '</p>'), html);

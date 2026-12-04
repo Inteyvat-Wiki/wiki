@@ -42,9 +42,45 @@ export function map_visible(condition: MapPredicate | undefined, values: Record<
     const status = condition ? evaluateMapPredicate(condition, values) : true;
     return status === true || (status === 'unknown' && include_unknown);
 }
-export function map_layer_label(layer: Pick<MapScene['layers'][number], 'label' | 'labelVariants'>, states: Record<string, string>): string {
-    const matched = (layer.labelVariants || []).filter(variant => evaluateMapPredicate(variant.condition, states) === true);
-    return matched.length === 1 ? matched[0]!.label : layer.label;
+export function map_marker_visible_at_zoom(marker: MapScene['markers'][number], zoom: number): boolean {
+    if (marker.minZoom !== undefined && zoom < marker.minZoom) return false;
+    switch (marker.kind) {
+        case 'statue': return true;
+        case 'label': return zoom >= (marker.labelMinZoom ?? -2);
+        case 'place': return zoom >= -1;
+        default: return zoom >= -3;
+    }
+}
+type NamedFeature = Pick<MapScene['layers'][number], 'label' | 'labelVariants'>;
+export function map_label_source(feature: NamedFeature, states: Record<string, string>): { label: string } {
+    const matched = (feature.labelVariants || []).filter(variant => evaluateMapPredicate(variant.condition, states) === true);
+    return matched.length === 1 ? matched[0]! : feature;
+}
+export function map_layer_label(feature: NamedFeature, states: Record<string, string>): string {
+    return map_label_source(feature, states).label;
+}
+/** Draw coincident text once; keep the actual source object for page-search highlighting. */
+export function map_display_markers(visible: MapScene['markers'], states: Record<string, string>, searchMarkerId?: string) {
+    const result: MapScene['markers'] = [];
+    const groups = new Map<string, { anchor: MapScene['markers'][number]; index: number }[]>();
+    for (const marker of visible) {
+        if (marker.kind !== 'label') { result.push(marker); continue; }
+        const label = map_layer_label(marker, states);
+        if (!label) continue;
+        const sameName = groups.get(label) || [];
+        // Compare with the first anchor, not the last duplicate: a chain must not merge distant labels.
+        // The surface and layered resources can differ by just under half a world unit.
+        const match = sameName.find(({ anchor }) => anchor.layerId === marker.layerId &&
+            Math.hypot(anchor.position.x - marker.position.x, anchor.position.y - marker.position.y) <= 0.5);
+        if (match) {
+            if (marker.id === searchMarkerId) result[match.index] = marker;
+        } else {
+            sameName.push({ anchor: marker, index: result.length });
+            groups.set(label, sameName);
+            result.push(marker);
+        }
+    }
+    return result;
 }
 /** Converted group IDs define context; equal floor names never join unrelated groups. */
 export function map_layer_context(layers: MapScene['layers'], selected: string, states: Record<string, string>, include_unknown: boolean) {

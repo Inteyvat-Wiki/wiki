@@ -16,13 +16,13 @@
                 </div>
                 <div class="height-scroll">
                     <div v-for="hit in hits" :key="hit.id" class="height-column" :class="{ selected:selected === hit.id, primary:hit.area.level === 1 }">
-                        <button class="height-name" :title="hit.area.label || hit.area.id" :aria-pressed="selected === hit.id" @click="emit('select', hit.id)">
-                            {{ hit.area.label || $t('map.height.unnamed') }}<small>{{ $t(hit.area.level === 1 ? 'map.primary_areas' : 'map.secondary_areas') }} · {{ hit.polygonIndex + 1 }}</small>
+                        <button class="height-name" :title="map_layer_label(hit.area, states) || hit.area.id" :aria-pressed="selected === hit.id" @click="emit('select', hit.id)">
+                            {{ map_layer_label(hit.area, states) || $t('map.height.unnamed') }}<small>{{ $t(hit.area.level === 1 ? 'map.primary_areas' : 'map.secondary_areas') }} · {{ hit.polygonIndex + 1 }}</small>
                         </button>
                         <div class="height-plot" @click="emit('select', hit.id)">
                             <span v-for="tick in axis?.ticks || []" :key="tick" class="height-grid" :style="{top:percent(tick)+'%'}"></span>
                             <template v-if="hit.polygon.minimumHeight !== undefined && hit.polygon.maximumHeight !== undefined">
-                                <button class="height-interval" :style="interval_style(hit)" :title="range(hit)" :aria-label="`${hit.area.label}: ${range(hit)}`" @click.stop="emit('select', hit.id)"></button>
+                                <button class="height-interval" :style="interval_style(hit)" :title="range(hit)" :aria-label="`${map_layer_label(hit.area, states)}: ${range(hit)}`" @click.stop="emit('select', hit.id)"></button>
                             </template>
                             <template v-else>
                                 <span v-if="known_limit(hit) !== undefined" class="height-known" :style="{top:percent(known_limit(hit)!)+ '%'}"></span>
@@ -39,7 +39,8 @@
 <script setup lang="ts">
 import type { MapCoordinate } from '@inteyvat-wiki/wiki-contracts/map';
 import { map_height_axis, type MapHeightHit } from '~~/shared/map_heights';
-const props = defineProps<{ point:MapCoordinate | null; radius:number; levels:number[]; hits:MapHeightHit[]; selected:string }>();
+import { map_layer_label } from '~~/shared/map_display';
+const props = defineProps<{ point:MapCoordinate | null; radius:number; levels:number[]; hits:MapHeightHit[]; selected:string; states:Record<string,string> }>();
 const emit = defineEmits<{ (event:'close'):void; (event:'radius', value:number):void; (event:'levels', value:number[]):void; (event:'select', value:string):void }>();
 const { t, locale } = useI18n();
 const axis = computed(() => map_height_axis(props.hits));

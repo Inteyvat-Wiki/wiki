@@ -1,5 +1,9 @@
 <template>
-    <TaskConditions :model-value="model" @update:model-value="update_conditions" :conditions="inputs" :initialize="false" :availability="availability" :display-values="display_values" />
+    <TaskConditions :model-value="model" @update:model-value="update_conditions" :conditions="inputs" :initialize="false" :availability="availability" :display-values="display_values">
+        <template #note="{ id }">
+            <small v-for="pair in inferredNames.get(id)" :key="JSON.stringify([pair.from, pair.to])" class="map-name-note">{{ $t('uiHelp.mapSettings.inferredRename', pair) }}</small>
+        </template>
+    </TaskConditions>
 </template>
 
 <script setup lang="ts">
@@ -9,7 +13,7 @@ import type { TaskCondition } from '@inteyvat-wiki/wiki-contracts/task';
 import { unique_map_conditions } from '~/utils/map_condition_scope';
 import { resolve_map_mask_previews } from '~/utils/map_mask_conditions';
 import { resolve_map_task_conditions, set_map_condition_value, sort_map_task_conditions } from '~/utils/map_task_dependencies';
-const props = defineProps<{ groups: MapMaskConditions[]; conditions: TaskCondition[]; allGroups?: MapMaskConditions[]; dependencies?: MapTaskDependencies; states?: MapStateChoice[] }>();
+const props = defineProps<{ inferredNames: Map<string, Array<{ from:string; to:string; step:number }>>; groups: MapMaskConditions[]; conditions: TaskCondition[]; allGroups?: MapMaskConditions[]; dependencies?: MapTaskDependencies; states?: MapStateChoice[] }>();
 const model = defineModel<TaskConditionValues>({ required: true });
 // The shared task component groups repeated condition IDs into a single selector.
 const inputs = computed(() => sort_map_task_conditions(unique_map_conditions(props.conditions), props.dependencies));
@@ -47,3 +51,7 @@ const availability = computed(() => {
     return result;
 });
 </script>
+
+<style scoped>
+.map-name-note { color: var(--el-text-color-secondary); }
+</style>
