@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Güller ve Silahlar",
+            "homeward_he_who_caught_the_wind": "Rüzgarla Geri Dönen",
+            "questioning_melusine_and_answering_machine": "Sorgulayan Melusina Ve Cevaplayan Makina",
+            "lost_holy_city_and_the_millennium_seeker": "Kayıp Kutsal Şehir ve Bin Yıllık Arayış",
+            "witchs_homework": "Cadının Ödevi"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

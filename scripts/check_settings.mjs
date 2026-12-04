@@ -21,9 +21,9 @@ for (const mode of ['valid', 'corrupt', 'unavailable', 'quota', 'server']) {
     const exports = {}, writes = [], watchers = [];
     const context = {
         exports, require: name => {
+            if(name==='vue')return {ref:value=>({value}),watch:(_value,callback)=>watchers.push(callback)};
             assert.equal(name, '~~/shared/settings'); return shared;
         },
-        ref: value => ({value}), watch: (_value, callback) => watchers.push(callback),
         ...(mode === 'server' ? {} : {window: {}}),
         localStorage: {
             getItem() {

@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Mawar dan Senapan",
+            "homeward_he_who_caught_the_wind": "Kembalinya Ia yang Menangkap Angin",
+            "questioning_melusine_and_answering_machine": "Pertanyaan Melusine dan Jawaban Si Mesin",
+            "lost_holy_city_and_the_millennium_seeker": "Kota Suci yang Hilang dan Pengunjung Ribuan Tahun",
+            "witchs_homework": "PR Penyihir"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

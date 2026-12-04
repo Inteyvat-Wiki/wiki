@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "薔薇と銃士",
+            "homeward_he_who_caught_the_wind": "風を捕まえる帰郷者",
+            "questioning_melusine_and_answering_machine": "問題メリュジーヌと解決ロボ",
+            "lost_holy_city_and_the_millennium_seeker": "失われた聖地と千年の来訪者",
+            "witchs_homework": "魔女の課題"
+        },
+        "mate_name": "{'{M#空}{F#蛍}'}"
+    }
+}

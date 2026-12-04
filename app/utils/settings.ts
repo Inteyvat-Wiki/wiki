@@ -1,5 +1,6 @@
 import type { Settings } from "~/types/settings";
-import { parse_settings } from '~~/shared/settings';
+import { ref, watch, type Ref } from 'vue';
+import { parse_settings, search_traveller } from '~~/shared/settings';
 
 const settings: Ref<Settings> = ref(parse_settings(undefined));
 let initialized = false;
@@ -17,6 +18,10 @@ export function init_settings() {
     };
     save();
     watch(settings, save, { deep: true });
+}
+
+export function active_search_traveller(override?:unknown) {
+    return search_traveller(override,settings.value.traveller);
 }
 
 export function get_settings() {

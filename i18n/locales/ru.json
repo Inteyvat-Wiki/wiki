@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Розы и мушкеты",
+            "homeward_he_who_caught_the_wind": "Возвращение ловца ветра",
+            "questioning_melusine_and_answering_machine": "Опрос мелюзины и ответ машины",
+            "lost_holy_city_and_the_millennium_seeker": "Затерянный священный город и искатель тысячелетия",
+            "witchs_homework": "Уроки ведьм"
+        },
+        "mate_name": "{'{M#Итэр}{F#Люмин}'}"
+    }
+}

@@ -1,5 +1,9 @@
+export type Traveller = 'aether' | 'lumine';
+export function search_traveller(override: unknown, preferred?: Traveller): Traveller {
+    return override==='aether' || override==='lumine' ? override : preferred ?? 'aether';
+}
 export type Settings = {
-    traveller: 'aether' | 'lumine' | undefined,
+    traveller: Traveller | undefined,
     traveller_name: string | undefined,
     wanderer_name: string | undefined,
     littleone_name: string | undefined,

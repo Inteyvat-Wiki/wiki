@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Rosas e Pistolas",
+            "homeward_he_who_caught_the_wind": "O Viajante que Persegue o Vento",
+            "questioning_melusine_and_answering_machine": "Melusine Perguntadora e Máquina de Respostas",
+            "lost_holy_city_and_the_millennium_seeker": "A Cidade Sagrada Perdida e os Visitantes Milenares",
+            "witchs_homework": "Tarefa da Bruxa"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

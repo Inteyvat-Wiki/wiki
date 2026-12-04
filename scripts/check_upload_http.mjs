@@ -12,11 +12,14 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import * as h3 from 'h3';
 import ts from 'typescript';
+import { createJiti } from 'jiti';
 import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/registry';
 import { DATA_UPLOAD_MAGIC, DATA_UPLOAD_CONTENT_TYPE, DEFAULT_UPLOAD_LIMITS, isUploadResult, isUploadStatus } from '@inteyvat-wiki/wiki-contracts/upload';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
+const exportI18n = await createJiti(import.meta.url, { fsCache: false }).import('../shared/export_i18n.ts');
+const localeMessages = await createJiti(import.meta.url, { fsCache: false }).import('../shared/locale_messages.ts');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
 const json = value => Buffer.from(JSON.stringify(value));
@@ -82,6 +85,8 @@ function sourceLoader(options = {}) {
         });
         vm.runInNewContext(outputText, { exports, process: simulatedProcess, console, Buffer, setTimeout, clearTimeout, ...h3,
             require(name) {
+                if (name === '~~/shared/locale_messages') return localeMessages;
+                if (name === '~~/shared/export_i18n') return exportI18n;
                 if (name === 'node:fs/promises') return wrappedIO;
                 if (name === 'nitropack/runtime') return { useRuntimeConfig: () => ({ wikiDataProjectRoot: project }), defineNitroPlugin: plugin => plugin };
                 if (name.startsWith('.')) return load(path.resolve(path.dirname(file), `${name}.ts`));
@@ -464,7 +469,15 @@ if (process.argv.includes('--worker')) {
             method: 'POST', body: value.bytes, headers: { ...auth, 'content-type': DATA_UPLOAD_CONTENT_TYPE,
                 'x-wiki-base-release': expected, ...headers }, ...options,
         }).response;
-        const first = snapshot('first');
+        const first = snapshot('first', files => {
+            files.set('common/book/ids.json', json(['volume']));
+            for (const lang of ['en', 'zh_hans']) {
+                files.set(`${lang}/book/items/volume.json`, json({
+                    name: 'Volume', type: null, icon: '', star: null,
+                    info: [{ type: 'description', title: { $t: 'exported.book.description' }, description: '$t("source.only")' }],
+                }));
+            }
+        });
         // No bytes are sent: authentication must complete without reading the body or acquiring the lock.
         const denied = request(port, '/api/admin/data', { method: 'POST', hold: true,
             headers: { authorization: `Bearer ${'f'.repeat(64)}`, 'content-length': '999999999' } });
@@ -535,6 +548,15 @@ if (process.argv.includes('--worker')) {
         await reject(snapshot('bad-png', files => files.set('images/bad-png.png', Buffer.alloc(68))));
         await reject(snapshot('missing-image', files => files.set('common/menu.json', json({ fixture: { icon: '/images/absent.png' } }))));
         await reject(snapshot('bad-pages', files => files.set('en/book/pages.json', json([{}]))));
+        await reject(snapshot('extra-locale-shard', files =>
+            files.set('en/extra/labels.json', json([{ nested: { $t: 'outside.namespace' } }]))));
+        await reject(snapshot('bad-message', files => {
+            files.set('common/book/ids.json', json(['volume']));
+            for (const lang of ['en', 'zh_hans']) files.set(`${lang}/book/items/volume.json`, json({
+                name: 'Volume', type: null, icon: '', star: null,
+                info: [{ type: 'description', title: { $t: 'exported.not_registered' }, description: '' }],
+            }));
+        }));
         await reject(snapshot('bad-maps', files => files.set('en/map/catalogue.json', json({ schema: 1, items: [{}] }))));
         await reject(snapshot('missing-dependencies', files => files.delete('common/map/task_dependencies.json')));
         await reject(snapshot('invalid-dependencies', files => files.set('common/map/task_dependencies.json', json({ schema: 1, edges: [] }))));

@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Rosen und Musketen",
+            "homeward_he_who_caught_the_wind": "Ein zurückkehrender Besucher, der den Wind fing",
+            "questioning_melusine_and_answering_machine": "Eine fragende Melusine und ein antwortender Mecha",
+            "lost_holy_city_and_the_millennium_seeker": "Die verlorene heilige Stadt und der Sucher des Millenniums",
+            "witchs_homework": "Aufgabe der Hexe"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

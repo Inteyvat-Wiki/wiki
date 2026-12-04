@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "กุหลาบและศัสตรา",
+            "homeward_he_who_caught_the_wind": "แขกที่หวนคืนผู้มากับสายลม",
+            "questioning_melusine_and_answering_machine": "คำถามของเมลูซีนและคำตอบของหุ่นยนต์",
+            "lost_holy_city_and_the_millennium_seeker": "เมืองศักดิ์สิทธิ์ที่สาบสูญ และผู้มาเยือนแห่งสหัสวรรษ",
+            "witchs_homework": "แบบฝึกหัดของแม่มด"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

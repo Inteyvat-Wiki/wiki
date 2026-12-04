@@ -10,9 +10,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createApp, toNodeListener } from 'h3';
 import ts from 'typescript';
+import { createJiti } from 'jiti';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
+const exportI18n = await createJiti(import.meta.url, { fsCache: false }).import('../shared/export_i18n.ts');
 function load(file, mocks = {}, globals = {}) {
     const source = fs.readFileSync(path.join(project, file), 'utf8');
     const { outputText } = ts.transpileModule(source, {
@@ -34,6 +36,11 @@ function fixture(root, label) {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
     write(path.join(root, 'common/menu.json'), menu);
     write(path.join(root, 'common/maps.json'), { fixture: ['one'] });
+    write(path.join(root, 'common/book/ids.json'), ['fixture']);
+    for (const lang of ['en', 'zh_hans']) write(path.join(root, lang, 'book/items/fixture.json'), {
+        type: null, star: null, name: 'Fixture', icon: '', info: [{ type: 'description',
+            title: { $t: 'exported.book.collection' }, description: '$t("exported.book.collection")' }],
+    });
     write(path.join(root, 'en/map/scenes.json'), scenes);
     write(path.join(root, 'zh_hans/map/scenes.json'), { ...scenes, scenes: [{ ...scenes.scenes[0], label: `${label}-zh` }] });
     write(path.join(root, 'images', `${label}.png`), png);
@@ -116,7 +123,7 @@ try {
     assert.equal(roots.resolve_wiki_data_root(fakeProject, ''), defaults.root);
     assert.throws(() => roots.resolve_wiki_data_root('relative-project'), /absolute Wiki project root/);
     assert.throws(() => roots.resolve_data_path(defaults.root, '../outside'), /outside/);
-    const reader = load('server/utils/read.ts', { './data_root': roots });
+    const reader = load('server/utils/read.ts', { './data_root': roots, '~~/shared/export_i18n': exportI18n });
     const imageHandler = load('server/routes/images/[...path].ts', { '../../utils/data_root': roots }).default;
     server = http.createServer(toNodeListener(createApp().use(imageHandler)));
     const port = await listen(server);
@@ -127,6 +134,23 @@ try {
         assert.deepEqual(JSON.parse(JSON.stringify(await reader.read_common('maps'))), { fixture: ['one'] });
         assert.deepEqual(JSON.parse(JSON.stringify(await reader.read_lang('map/scenes', 'en'))), value.scenes);
         assert.equal((await reader.read_lang('map/scenes', 'zh_hans')).scenes[0].label, `${value.label}-zh`);
+        const literal = '$t("exported.book.description") {NICKNAME} <b>source</b>';
+        for (const [lang, title] of [['en', 'Description'], ['zh_hans', '描述']]) {
+            write(path.join(value.root, lang, 'labels.json'), [
+                { title: { $t: 'exported.book.description' }, description: literal },
+                { $t: 'exported.map.unnamed.scene', params: { id: 37 } },
+                { $t: 'exported.ingame.mate_name' },
+            ]);
+            const labels = await reader.read_lang('labels', lang);
+            assert.equal(labels[0].title, title);
+            assert.equal(labels[0].description, literal, 'do not interpret source strings as translation instructions');
+            assert.match(labels[1], /37/);
+            assert.match(labels[2], /^\{M#[^{}]+\}\{F#[^{}]+\}$/, 'game gender tags remain for the game-text renderer');
+        }
+        assert.throws(() => exportI18n.localize_export({ $t: 'exported.unknown.key' }, 'en'), /Unknown exported/);
+        assert.throws(() => exportI18n.localize_export({ $t: 'exported.map.unnamed.scene' }, 'en'), /parameters/);
+        assert.equal(exportI18n.localize_export({ $t: 'exported.task_condition.task_with_step',
+            params: { step: literal } }, 'en'), 'Quest / ' + literal, 'a parameter is not another i18n expression');
         await checkImages(port, value);
     }
     await close(server); server = undefined;
@@ -163,6 +187,13 @@ try {
                 const scenes = await request(productionPort, '/api/map/scenes?lang=en');
                 assert.equal(scenes.status, 200, logs);
                 assert.deepEqual(JSON.parse(scenes.body), value.scenes);
+                for (const [lang, title] of [['zh_hans', '所属书籍'], ['en', 'Collection']]) {
+                    const book = await request(productionPort, '/api/book/fixture?lang=' + lang);
+                    assert.equal(book.status, 200, logs);
+                    assert.deepEqual(JSON.parse(book.body).info[0], {
+                        type: 'description', title, description: '$t("exported.book.collection")',
+                    });
+                }
                 await checkImages(productionPort, value);
             } finally {
                 if (child.exitCode === null && child.signalCode === null) {

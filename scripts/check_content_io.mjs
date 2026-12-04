@@ -11,11 +11,13 @@ const require = createRequire(import.meta.url);
 const jiti = createJiti(import.meta.url, { fsCache: false, alias: { '#server': `${root}/server`, '~~': root, '~': `${root}/app` } });
 const boundary = await jiti.import('../server/utils/content_boundary.ts');
 const routes = await jiti.import('../shared/content_routes.ts');
+const scan = await jiti.import('../server/utils/scan_scope.ts');
 function load(relative, mocks, globals = {}) {
     const source = fs.readFileSync(`${root}/${relative}`, 'utf8');
     const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
     const exports = {};
-    vm.runInNewContext(outputText, { exports, require: key => Object.hasOwn(mocks, key) ? mocks[key] : require(key),
+    const modules = { './scan_scope': scan, ...mocks };
+    vm.runInNewContext(outputText, { exports, require: key => Object.hasOwn(modules, key) ? modules[key] : require(key),
         console, createError: options => Object.assign(new Error(options.message), options), ...globals }, { filename: relative });
     return exports;
 }
@@ -122,10 +124,13 @@ assert.equal((await retryReader.read_object('task', 'quest-v1.x', 'en')).name, '
 const requested = [];
 let onRequest;
 const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language'),
+    './page_search': await jiti.import('../app/utils/page_search.ts'),
+    '~~/shared/settings': await jiti.import('../shared/settings.ts'),
     '~~/shared/data_release': await jiti.import('../shared/data_release.ts'),
     './content_snapshot': await jiti.import('../app/utils/content_snapshot.ts') }, {
     $fetch: { create: options => { onRequest = options.onRequest; return async path => { requested.push(path); return { sentinel: true }; }; } },
-    useNuxtApp: () => ({ $i18n: { locale: { value: 'invalid' } } }), get_settings_value: async () => ({}),
+    useNuxtApp: () => ({ $i18n: { locale: { value:'invalid' } }, $router:{ currentRoute:{value:{query:{}}} } }),
+    get_settings_value: async () => ({traveller:'lumine'}),
 });
 for (const category of Object.keys(routes.CONTENT_ROUTES)) {
     await client.get_content_item(category, 'quest-v1.x');
@@ -139,22 +144,44 @@ const options = { query: { existing: 'kept' } };
 await onRequest({ options });
 assert.equal(options.query.lang, require('@inteyvat-wiki/wiki-contracts/language').DEFAULT_LOCALE);
 assert.equal(options.query.existing, 'kept');
+for(const [override,expected] of [[undefined,'lumine'],['aether','aether']]){
+    const search={query:{q:'x',traveller:override}};
+    await onRequest({options:search});
+    assert.equal(JSON.parse(search.query.settings).traveller,expected);
+}
 
 const rawCharacter = { name: 'Amber', icon: '', splash: '', element: 'pyro', weapon: 'bow', star: 4, info: [], stats: { hp: [], atk: [], def: [], substats: [] },
-    skills: [{ id: 1, sub_ids: [11], title: 'Skill', icon: '', description: '', details: ['Damage|{param1:F0}'], params: { param1: [10, 20] } }],
-    talents: [], constellations: [], link_description: [], stories: [], voiceovers: [], images: [] };
+    skills: [{ id: 1, sub_ids: [11, 12], title: 'Skill', icon: '', description: '{LINK#S1}Bonus {PARAM#P12|1S1}{/LINK}', details: ['Damage|{param1:F0}'], params: { param1: [10, 20] } }],
+    talents: [{ id: 21, title: 'Passive', icon: '', description: 'Limit {PARAM#P21|1S1:I}', unlock_ascension: 1, params: { param1: 1.6 } }],
+    constellations: [], link_description: [], stories: [{ title: 'Story', content: 'Already resolved: 42', tips: ['{PARAM#P11|1S10}'] }],
+    voiceovers: [], images: [] };
 const rawWeapon = { name: 'Bow', icon: '', awaken_icon: '', type: 'bow', star: 4, stats: { base: [], substats_name: null, substats: null },
     effect: { name: 'Effect', description: 'Bonus {0}', values: [['10'], ['20']] }, description: '', story: [], refine_material: null };
 const snapshots = [JSON.stringify(rawCharacter), JSON.stringify(rawWeapon)];
-const mocks = { '#server/utils/page': { read_object: async category => structuredClone(category === 'character' ? rawCharacter : rawWeapon) },
+const characterParameters = await jiti.import('../server/utils/character_parameters.ts');
+const fill = characterParameters.character_parameter_text({
+    skills: [{ sub_ids: [11, 12], params: { param1: [0.3, 0.5] } }],
+    talents: [{ id: 21, params: { param1: 40000, param2: 6500, param3: 3500, param4: 1.6 } }],
+});
+assert.equal(fill('{PARAM#P21|1S1:I}/{PARAM#P21|2S1:I}/{PARAM#P21|3S1:I}'), '40000/6500/3500');
+assert.equal(fill('{PARAM#P11|1S100}%/{PARAM#P12|1S100}%'), '30%/50%');
+assert.equal(fill('{PARAM#P21|4S1:I} {NICKNAME}'), '2 {NICKNAME}');
+for (const token of ['{PARAM#P21|1S1:X}', '{PARAM#P99|1S1}', '{PARAM#P21|99S1}', '{PARAM#future}'])
+    assert.throws(() => fill(token), /character parameter/);
+const mocks = { '#server/utils/response_text': await jiti.import('../server/utils/response_text.ts'), '#server/utils/page': { read_object: async category => structuredClone(category === 'character' ? rawCharacter : rawWeapon) },
     '#server/utils/lang': { get_lang: () => 'en' }, '#server/utils/i18n': { create_i18n: () => ({ global: { t: key => key } }) },
-    '#server/utils/settings': { parse_settings: () => ({}) }, '#server/utils/text': { process_text: text => text },
-    '~~/server/utils/text': { process_text: text => text }, '#server/utils/value': await jiti.import('../server/utils/value.ts') };
+    '#server/utils/settings': { parse_settings: () => ({}) },
+    '#server/utils/value': await jiti.import('../server/utils/value.ts'),
+    '#server/utils/character_parameters': characterParameters };
 const globals = { defineEventHandler: handler => handler, getQuery: () => ({}) };
 const character = await load('server/api/character/[name].ts', mocks, globals).default({ context: { params: { name: 'amber' } } });
 assert.equal(character.skills[0].sub_title, 'skill.normal_attack');
 assert.equal(character.skills[0].details[0].value.length, 15);
 assert.equal(character.skills[0].details[0].value[14], '20');
+assert.equal(character.skills[0].description, '<span class="linked_content" data-id="1">Bonus 20</span>');
+assert.equal(character.talents[0].description, 'Limit 2');
+assert.equal(character.stories[0].content, 'Already resolved: 42');
+assert.equal(character.stories[0].tips[0], '100');
 assert.equal(Object.hasOwn(character.skills[0], 'params'), false);
 const weapon = await load('server/api/weapon/[name].ts', mocks, globals).default({ context: { params: { name: 'bow' } } });
 assert.equal(weapon.effect.description, 'Bonus 10-20');

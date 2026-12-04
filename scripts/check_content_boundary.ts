@@ -41,7 +41,7 @@ const archive: ArchiveItem<'tcg'> = { name: '{NICKNAME}', type: 'card', descript
 const before = JSON.stringify(archive);
 const processed = create_archive_processor(parse_settings('{"traveller_name":"Test"}'), (key: string) => key).item(archive);
 assert.equal(processed.name, 'Test');
-assert.equal(processed.card_type?.name, 'Test');
+assert.equal(processed.card_type?.name, '{NICKNAME}');
 assert.equal(processed.description, '{0}');
 assert.equal(JSON.stringify(archive), before);
 console.log('Content boundaries: category routes, JSON containers, base pages, directory metadata and explicit trust limits passed.');

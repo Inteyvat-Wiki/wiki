@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { LANGUAGE_CODES, LOCALES } from '@inteyvat-wiki/wiki-contracts/language';
+import { createJiti } from 'jiti';
+import { createI18n } from 'vue-i18n';
 
 // Interface translations must remain complete in every supported locale. Game
 // TextMap content has its own missing-language policy and is not checked here.
@@ -36,8 +39,53 @@ assert.throws(() => compare(flatten({ a: '{count} items' }), flatten({ a: '{numb
 compare(flatten({ a: '{name}: {count}' }), flatten({ a: '{count} ({name})' }), 'fixture');
 
 const directory = new URL('../i18n/locales/', import.meta.url);
-const reference = flatten(JSON.parse(readFileSync(new URL('zh_hans.json', directory), 'utf8')));
+const load = lang => JSON.parse(readFileSync(new URL(`${lang}.json`, directory), 'utf8'));
 const files = readdirSync(directory).filter(file => file.endsWith('.json')).sort();
-assert.ok(files.length >= 2, 'Expected at least two interface locales');
-for (const file of files) compare(reference, flatten(JSON.parse(readFileSync(new URL(file, directory), 'utf8'))), file);
-console.log(`Interface translations: ${reference.size} keys and matching placeholders in ${files.length} locales passed`);
+assert.deepEqual(files, LANGUAGE_CODES.map(lang => `${lang}.json`).sort());
+const supported = new Set(LOCALES.map(({ code }) => code));
+const reference = flatten(load('zh_hans'));
+const limitedChapter = 'ingame.chapter_name.her_palace_collapses_into_the_blizzard';
+const partialKeys = [...reference.keys()].filter(key => key.startsWith('ingame.') && key !== limitedChapter).sort();
+const jiti = createJiti(import.meta.url, { fsCache: false });
+const { get_i18n, index_locale_messages } = await jiti.import('../shared/locale_messages.ts');
+for (const lang of supported) {
+    const { uiHelp, ...previousCatalogue } = load(lang);
+    assert.ok(uiHelp.search);
+    assert.deepEqual(index_locale_messages[lang],previousCatalogue,'Display-only help must not invalidate an existing index');
+}
+const { localize_export } = await jiti.import('../shared/export_i18n.ts');
+for (const lang of LANGUAGE_CODES) {
+    const tree = load(lang);
+    const flat = flatten(tree);
+    if (supported.has(lang)) compare(reference, flat, lang);
+    else assert.deepEqual([...flat.keys()].sort(), partialKeys, `${lang}: partial game supplement`);
+    const { t } = supported.has(lang) ? get_i18n(lang).global : createI18n({
+        legacy: false, locale: lang, fallbackLocale: false, messages: { [lang]: tree },
+    }).global;
+    for (const [key, source] of flat) {
+        if (key === 'ingame.mate_name') {
+            assert.match(t(key), /^\{M#[^{}]+\}\{F#[^{}]+\}$/, lang);
+        } else if (source.startsWith('@:')) {
+            const target = source.slice(2);
+            assert.ok(flat.has(target) && !flat.get(target).startsWith('@:'), `Invalid linked label ${lang}:${key}`);
+            assert.equal(t(key), t(target), `${lang}:${key}`);
+        } else {
+            const params = Object.fromEntries(placeholders(source).map(name => [name, `<${name} & '>`]));
+            assert.equal(t(key, params), source.replace(/\{(\w+)\}/g, (_match, name) => params[name]), `${lang}:${key}`);
+        }
+    }
+    if (supported.has(lang)) {
+        const wire = (key, params) => localize_export({ $t: 'exported.' + key, ...(params && { params }) }, lang);
+        assert.equal(wire('book.description'), t('common.description'));
+        assert.equal(wire('material.belong_character'), t('material.specialty_character'));
+        assert.equal(wire('map.unnamed.scene', { id: 42 }), t('map.unnamed.scene', { id: 42 }));
+        for (const key of ['menu.misc', 'common.description', 'map.settings'])
+            assert.throws(() => wire(key), /Unknown exported message/);
+        assert.throws(() => wire('book.__proto__'), /Malformed export message/);
+        assert.throws(() => wire('map.unnamed.scene'), /parameters/);
+        assert.throws(() => wire('book.description', { extra: 1 }), /parameters/);
+    }
+}
+assert.equal(get_i18n('en').global.t('common.description'), 'Description');
+assert.equal(get_i18n('zh_hans').global.t('common.description'), '描述');
+console.log(`Unified catalogue: ${reference.size} keys in ${supported.size} UI locales, ${files.length - supported.size} partial game supplements, and isolated export references passed`);

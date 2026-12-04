@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Rose e moschetti",
+            "homeward_he_who_caught_the_wind": "Il ritorno di colui che catturò il vento",
+            "questioning_melusine_and_answering_machine": "La Melusina chiede, la macchina risponde",
+            "lost_holy_city_and_the_millennium_seeker": "La sacra città perduta e il cercatore millenario",
+            "witchs_homework": "Compiti della strega"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    }
+}

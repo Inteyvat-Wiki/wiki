@@ -48,6 +48,8 @@ try {
         '~~/shared/content_routes': await jiti.import('../shared/content_routes.ts'),
         '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language'),
         '~~/shared/data_release': release, './content_snapshot': snapshot,
+        './page_search': await jiti.import('../app/utils/page_search.ts'),
+        '~~/shared/settings': await jiti.import('../shared/settings.ts'),
     };
     const { outputText } = ts.transpileModule(fs.readFileSync(`${root}/app/utils/api.ts`, 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

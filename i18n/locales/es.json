@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "Rosas y mosquetes",
+            "homeward_he_who_caught_the_wind": "El retorno de aquel que atrapó el viento",
+            "questioning_melusine_and_answering_machine": "Melusina cuestionadora, máquina respondedora",
+            "lost_holy_city_and_the_millennium_seeker": "La Ciudad Sagrada y el buscador milenario",
+            "witchs_homework": "Lecciones del Aquelarre"
+        },
+        "mate_name": "{'{M#Éter}{F#Lumina}'}"
+    }
+}

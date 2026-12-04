@@ -1,0 +1,12 @@
+{
+    "ingame": {
+        "chapter_name": {
+            "muskets_and_roses": "장미와 화승총",
+            "homeward_he_who_caught_the_wind": "돌아온 바람 잡는 이방인",
+            "questioning_melusine_and_answering_machine": "문제 멜뤼진과 정답 로봇",
+            "lost_holy_city_and_the_millennium_seeker": "잃어버린 성과 천년의 탐색자",
+            "witchs_homework": "마녀의 과제"
+        },
+        "mate_name": "{'{M#아이테르}{F#루미네}'}"
+    }
+}

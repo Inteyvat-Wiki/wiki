@@ -1,127 +1,408 @@
 {
-    "outfit": {
-        "types": { "character": "Character Outfits", "weapon": "Weapon Appearances", "glider": "Wind Gliders" },
-        "character": "Character", "weapon_type": "Weapon type", "appearance": "Appearance", "default": "Default outfit",
-        "sources": "How to obtain", "story": "Story"
-    },
-    "misc": {
-        "tutorial_category": "Tutorial category",
-        "tutorial_categories": { "element": "Elements", "enemy": "Enemies", "system": "System", "adventure": "Adventure", "activity": "Events", "other": "Other" },
-        "loading": {
-            "conditions": "Conditions",
-            "title": "Trigger situations", "count": "{count} situation types", "action": "Action", "areas": "Areas", "terrain": "Terrain", "unspecified": "Not specified", "unnamed_area": "Missing area name",
-            "dungeon_type": "Domain type", "dungeons": "Domains", "scenes": "Scene IDs", "dungeon_id": "Domain {id} (name missing)",
-            "dungeon_types": { "character_master": "Character mastery challenge", "ley_line_challenge": "Stygian Onslaught", "tps_mercenaries": "TPS mercenaries", "tps_shooting_range": "TPS shooting range" },
-            "terrains": { "city": "City", "outdoor": "Outdoors" },
-            "actions": {
-                "transport": "Normal teleport", "quest_dungeon": "Enter a quest domain", "daily_dungeon": "Enter a daily domain", "tower": "Enter the Spiral Abyss",
-                "room": "Enter a room", "login": "Log in", "logout": "Log out", "revive": "Revive", "homeworld": "Enter the Serenitea Pot", "island": "Enter an island",
-                "gcg_normal": "Enter a Genius Invokation TCG match", "gcg_catpub": "Enter a Cat's Tail match", "gcg_pve": "Enter Genius Invokation TCG (PVE)",
-                "gcg_ai": "Enter Genius Invokation TCG (AI)", "gcg_pvp": "Enter Genius Invokation TCG (PVP)", "gcg_festival": "Enter Genius Invokation TCG (Festival)",
-                "certain_dungeon": "Enter a specified domain", "gcg_abc": "Enter Genius Invokation TCG (ABC)", "miliastra_hall": "Enter a Miliastra Wonderland lobby", "specified_room": "Enter a specified room"
-            }
-        },
-        "members": "Achievements in this collection", "members_failed": "Achievement descriptions could not be loaded. You can still open achievements by name.", "retry": "Retry",
-        "sections": {
-            "pc": "PC", "mobile": "Mobile", "ps": "PlayStation", "ps5_title": "PS5 title",
-            "acquisition": "How to obtain", "sender": "Sender", "alternate_title": "Alternate title", "subtitle": "Subtitle"
-        },
-        "search": "Search names, text, or source IDs", "missing_name": "Source name missing — placeholder label",
-        "roles": {
-            "previous_stage": "Previous stage", "next_stage": "Next stage", "monster": "Related monsters", "stage": "Related stages", "lore": "Related lore",
-            "unlock_avatar": "Character unlock reference", "unlock_costume": "Outfit unlock reference",
-            "unlock_material": "Material unlock reference", "unlock_quest": "Quest unlock reference",
-            "group": "Group", "region": "Region", "outfit": "Outfit", "unlock": "Unlock requirements",
-            "achievement": "Related achievements", "tutorial": "Related tutorials", "namecard": "Related namecards",
-            "profile_picture": "Related profile pictures", "profile_frame": "Related profile frames",
-            "expedition": "Related expeditions", "gallant_path": "Related Gallant Path entries"
-        },
-        "images": {
-            "loading_background": "Loading background",
-            "namecard_icon": "Namecard icon", "namecard_banner": "Namecard banner", "namecard_background": "Namecard background",
-            "profile_picture": "Profile picture", "profile_frame": "Profile frame", "monster_icon": "Monster icon (not a dedicated illustration)"
-        },
-        "types": {
-            "graeae_message": "Eye of Graeae Messages",
-            "achievement": "Achievement", "achievement_group": "Achievement Collection", "namecard": "Namecard", "profile_picture": "Profile Picture",
-            "profile_frame": "Profile Frame", "expedition": "Expedition", "gallant_path": "Gallant Path",
-            "loading_tip": "Loading Tip", "tutorial": "Tutorial"
-        }
+    "common": {
+        "search_by_name": "Search by name",
+        "pyro": "Pyro",
+        "hydro": "Hydro",
+        "anemo": "Anemo",
+        "electro": "Electro",
+        "dendro": "Dendro",
+        "cryo": "Cryo",
+        "geo": "Geo",
+        "sword": "Sword",
+        "claymore": "Claymore",
+        "polearm": "Polearm",
+        "bow": "Bow",
+        "catalyst": "Catalyst",
+        "description": "Description",
+        "type": "Type",
+        "region": "Region",
+        "weapon": "Weapon",
+        "character": "Character",
+        "retry": "Retry",
+        "copied": "Copied",
+        "loading": "Loading…"
     },
     "archive": {
-        "classification_group": "Furnishing category", "classification_child": "Furnishing subcategory", "unclassified": "Unclassified",
-        "costume_classification_group": "Costume category", "costume_classification_child": "Costume slot",
-        "card_type": "Card type", "card_tags": "Card tags", "card_tags_hint": "Matches all selected tags",
-        "tag_groups": { "element": "Element", "weapon": "Weapon type", "affiliation": "Affiliation", "attribute": "Card attributes", "other": "Other traits" },
-        "search": "Search names and text", "all": "All", "count": "{count} entries", "no_results": "No entries found",
-        "load_failed": "Unable to load this archive. Please try again later.", "unnamed": "Unnamed entry", "copy_all": "Copy all text",
-        "type": "Type", "description": "Description", "related": "Related entries",
-
-
-        "images": "Images", "image_zoom": "Click to view full image", "image_failed": "Image failed to load",
-         "image_alt": "Archive image {index}", "select_image": "Select image {index}",
-        "opponent": "Opponent", "quest": "Related Quest", "player_card": "Player Cards", "opponent_card": "Opponent Cards", "dialogue_participant": "Dialogue Participants",
-        "types": {
-            "realm": "Realm", "furniture": "Furnishing", "suite": "Furnishing Set", "companion": "Companion",
-            "card": "Card", "card_back": "Card Back", "card_table": "Card Table", "player": "Player", "stage": "Stage",
-            "costume": "Outfit", "suit": "Outfit Set", "catalog": "Catalog",  "hall": "Hall Theme"
+        "classification_group": "Furnishing category",
+        "classification_child": "Furnishing subcategory",
+        "unclassified": "Unclassified",
+        "costume_classification_group": "Costume category",
+        "costume_classification_child": "Costume slot",
+        "card_type": "Card type",
+        "card_tags": "Card tags",
+        "card_tags_hint": "Matches all selected tags",
+        "tag_groups": {
+            "element": "Element",
+            "weapon": "Weapon type",
+            "affiliation": "Affiliation",
+            "attribute": "Card attributes",
+            "other": "Other traits"
         },
-        "sections": { "description": "Description", "story": "Story", "type": "Category", "source": "Source", "dialogue": "Dialogue", "variants": "Variants", "notes": "Notes" },
-        "roles": { "component": "Components", "suite": "Furnishing Set", "suit": "Outfit Set", "character": "Characters", "favorite_character": "Favored by", "dialogue": "Dialogue", "furniture": "Furnishings", "catalog": "Catalog", "costume": "Outfit Components", "player": "Players", "stage": "Stages", "card": "Cards", "npc": "NPCs", "task": "Quests", "quest_item": "Quest Items", "book": "Books", "related": "Related Entries", "variant": "Variants", "gift": "Gifts and Comments" }
-    },
-    "common": {
-        "pyro": "Pyro", "hydro": "Hydro", "anemo": "Anemo", "electro": "Electro",
-        "dendro": "Dendro", "cryo": "Cryo", "geo": "Geo",
-        "sword": "Sword", "claymore": "Claymore", "polearm": "Polearm", "bow": "Bow", "catalyst": "Catalyst"
-    },
-    "settings": {
-        "traveller": "Traveler", "traveller_name": "Traveler name", "default_traveller_name": "Traveler",
-        "wanderer_name": "Wanderer name", "default_wanderer_name": "Wanderer",
-        "littleone_name": "Little One name", "default_littleone_name": "Little One"
-    },
-    "character": {
-        "element": "Element", "weapon": "Weapon", "star": "Rarity",
-        "hp": "Max HP", "atk": "ATK", "def": "DEF", "substat": "Secondary Stat",
-        "basic-info": "Basic Information", "skills": "Skills", "talents": "Talents",
-        "constellations": "Constellations", "stories": "Character Stories", "voiceovers": "Voice-Overs", "images": "Images"
-    },
-    "skill": {
-        "normal_attack": "Normal Attack", "elemental_skill": "Elemental Skill",
-        "elemental_burst": "Elemental Burst", "passive_talent": "Passive Talent"
-    },
-    "talent": {
-        "ascension_talent": "Ascension Talent", "passive_talent": "Passive Talent", "additional_talent": "Additional Talent"
-    },
-    "constellation": {
-        "constellation1": "Constellation Lv. 1", "constellation2": "Constellation Lv. 2", "constellation3": "Constellation Lv. 3",
-        "constellation4": "Constellation Lv. 4", "constellation5": "Constellation Lv. 5", "constellation6": "Constellation Lv. 6"
-    },
-    "weapon": {
-        "ascension": "Ascension", "level": "Level",
-        "type": "Weapon Type", "star": "Rarity", "description": "Description", "base": "Base ATK",
-        "basic-info": "Basic Information", "effect": "Weapon Effect", "story": "Story",
-        "refine_material": "Refinement Material", "refine_material_description": "Description"
+        "search": "Search names and text",
+        "all": "All",
+        "count": "{count} entries",
+        "no_results": "No entries found",
+        "load_failed": "Unable to load this archive. Please try again later.",
+        "unnamed": "Unnamed entry",
+        "copy_all": "Copy all text",
+        "related": "Related entries",
+        "images": "Images",
+        "image_zoom": "Click to view full image",
+        "image_failed": "Image failed to load",
+        "image_alt": "Archive image {index}",
+        "select_image": "Select image {index}",
+        "opponent": "Opponent",
+        "quest": "Related Quest",
+        "player_card": "Player Cards",
+        "opponent_card": "Opponent Cards",
+        "dialogue_participant": "Dialogue Participants",
+        "types": {
+            "realm": "Realm",
+            "furniture": "Furnishing",
+            "suite": "Furnishing Set",
+            "companion": "Companion",
+            "card": "Card",
+            "card_back": "Card Back",
+            "card_table": "Card Table",
+            "player": "Player",
+            "stage": "Stage",
+            "costume": "Outfit",
+            "suit": "Outfit Set",
+            "catalog": "Catalog",
+            "hall": "Hall Theme"
+        },
+        "sections": {
+            "description": "@:common.description",
+            "story": "Story",
+            "type": "Category",
+            "source": "Source",
+            "dialogue": "Dialogue",
+            "variants": "Variants",
+            "notes": "Notes"
+        },
+        "roles": {
+            "component": "Components",
+            "suite": "Furnishing Set",
+            "suit": "Outfit Set",
+            "character": "Characters",
+            "favorite_character": "Favored by",
+            "dialogue": "Dialogue",
+            "furniture": "Furnishings",
+            "catalog": "Catalog",
+            "costume": "Outfit Components",
+            "player": "Players",
+            "stage": "Stages",
+            "card": "Cards",
+            "npc": "NPCs",
+            "task": "Quests",
+            "quest_item": "Quest Items",
+            "book": "Books",
+            "related": "Related Entries",
+            "variant": "Variants",
+            "gift": "Gifts and Comments"
+        }
     },
     "artifact": {
-        "star": "Rarity", "1-piece-effect": "1-Piece Bonus", "2-piece-effect": "2-Piece Bonus",
-        "3-piece-effect": "3-Piece Bonus", "4-piece-effect": "4-Piece Bonus", "5-piece-effect": "5-Piece Bonus",
-        "basic-info": "Basic Information", "effect": "Set Bonus", "story": "Story"
+        "star": "Rarity",
+        "1-piece-effect": "1-Piece Bonus",
+        "2-piece-effect": "2-Piece Bonus",
+        "3-piece-effect": "3-Piece Bonus",
+        "4-piece-effect": "4-Piece Bonus",
+        "5-piece-effect": "5-Piece Bonus",
+        "basic-info": "Basic Information",
+        "effect": "Set Bonus",
+        "story": "Story"
     },
-    "item": { "star": "Rarity" },
+    "book": {
+        "search": "Search books",
+        "all_collections": "All collections",
+        "no_results": "No books found",
+        "collection": "Collection"
+    },
+    "character": {
+        "element": "Element",
+        "star": "Rarity",
+        "hp": "Max HP",
+        "atk": "ATK",
+        "def": "DEF",
+        "substat": "Secondary Stat",
+        "basic-info": "Basic Information",
+        "skills": "Skills",
+        "talents": "Talents",
+        "constellations": "Constellations",
+        "stories": "Character Stories",
+        "voiceovers": "Voice-Overs",
+        "images": "Images",
+        "constellation": "Constellation"
+    },
+    "constellation": {
+        "constellation1": "Constellation Lv. 1",
+        "constellation2": "Constellation Lv. 2",
+        "constellation3": "Constellation Lv. 3",
+        "constellation4": "Constellation Lv. 4",
+        "constellation5": "Constellation Lv. 5",
+        "constellation6": "Constellation Lv. 6"
+    },
+    "geography": {
+        "location": "Location",
+        "mondstadt": "Mondstadt",
+        "liyue": "Liyue",
+        "inazuma": "Inazuma",
+        "sumeru": "Sumeru",
+        "fontaine": "Fontaine",
+        "natlan": "Natlan",
+        "nod-krai": "Nod-Krai",
+        "snezhnaya": "Snezhnaya",
+        "temple_of_space": "Temple of Space",
+        "others": "Other",
+        "basic-info": "Basic Information",
+        "tabs": "Tags",
+        "viewpoint": "Viewpoint",
+        "dungeon": "Domain",
+        "region_intro": "Region Introductions"
+    },
+    "ingame": {
+        "chapter_name": {
+            "her_palace_collapses_into_the_blizzard": "Her Palace Collapses Into the Blizzard",
+            "muskets_and_roses": "Roses and Muskets",
+            "homeward_he_who_caught_the_wind": "Homeward, He Who Caught the Wind",
+            "questioning_melusine_and_answering_machine": "Questioning Melusine and Answering Machine",
+            "lost_holy_city_and_the_millennium_seeker": "The Lost Holy City and the Millennium Seeker",
+            "witchs_homework": "Witch's Homework"
+        },
+        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+    },
+    "item": {
+        "star": "Rarity"
+    },
     "living-being": {
-        "enemy_elemental": "Elemental Lifeforms", "enemy_hilichurl": "Hilichurls", "enemy_abyss": "The Abyss",
-        "enemy_fatui": "Fatui", "enemy_automaton": "Automatons", "enemy_human": "Other Human Factions",
-        "enemy_others": "Mystical Beasts", "enemy_boss": "Enemies of Note",
-        "animal_bird": "Birds", "animal_beast": "Beasts", "animal_fish": "Fish", "animal_others": "Other"
+        "enemy_elemental": "Elemental Lifeforms",
+        "enemy_hilichurl": "Hilichurls",
+        "enemy_abyss": "The Abyss",
+        "enemy_fatui": "Fatui",
+        "enemy_automaton": "Automatons",
+        "enemy_human": "Other Human Factions",
+        "enemy_others": "Mystical Beasts",
+        "enemy_boss": "Enemies of Note",
+        "animal_bird": "Birds",
+        "animal_beast": "Beasts",
+        "animal_fish": "Fish",
+        "animal_others": "Other"
     },
-    "text": {
-        "mate_pronoun_boyd": "Princess", "mate_pronoun_girld": "Prince", "pronoun_he": "he", "pronoun_she": "she"
+    "map": {
+        "teyvat": "Teyvat",
+        "enkanomiya": "Enkanomiya",
+        "the_chasm_underground_mines": "The Chasm: Underground Mines",
+        "sea_of_bygone_eras": "Sea of Bygone Eras",
+        "ancient_sacred_mountain": "Ancient Sacred Mountain",
+        "temple_of_space": "Temple of Space",
+        "simulanka": "Simulanka",
+        "settings": "Map settings",
+        "height": {
+            "title": "Area heights",
+            "close": "Close",
+            "pick": "Click the map to view area heights",
+            "explanation": "Area height ranges, not ground elevations",
+            "radius": "Radius (coordinate units)",
+            "position": "Map coordinates",
+            "matches": "{count} intersecting parts",
+            "empty": "No areas in range",
+            "axis": "Height",
+            "incomplete": "Incomplete height range",
+            "unknown": "Unknown",
+            "unnamed": "Unnamed area"
+        },
+        "location": "Map location",
+        "location_invalid": "Invalid map location",
+        "record_detail": "Details",
+        "record_failed": "Could not load details",
+        "select_scene": "Choose a map or scene",
+        "surface": "Surface / select floor",
+        "scene_failed": "Could not load map",
+        "place_search": "Search places or people",
+        "no_results": "No matching places",
+        "markers": "Map markers",
+        "region_ranges": "Region extents",
+        "primary_areas": "Primary areas",
+        "secondary_areas": "Secondary areas",
+        "layer_ranges": "Layer activation extents",
+        "boundary_ranges": "Boundaries and masks",
+        "include_unknown": "Show content with unknown conditions",
+        "all_levels": "Show markers on all floors",
+        "mask_groups": {
+            "title": "View map conditions",
+            "reset_all": "Reset all conditions",
+            "unavailable": "No linked image",
+            "order_only": "Affects task order only",
+            "inferred": "Inferred from later steps",
+            "task_conflict": "Task order conflict; adjust states",
+            "conflict": "Image condition conflict; adjust states"
+        },
+        "unspecified": "Unspecified",
+        "open_record": "View related record",
+        "open_destination": "View map",
+        "marker_kinds": {
+            "label": "Map labels",
+            "place": "Place icons",
+            "teleport": "Waypoints",
+            "statue": "Statues of The Seven",
+            "domain": "Domains",
+            "cross-scene-entry": "Map entrances",
+            "npc": "People"
+        },
+        "excluded_extent": "Excluded extent",
+        "record_missing": "No details available",
+        "condition": {
+            "quest_step": "Quest step {id}",
+            "unconfirmed_visibility": "The complete visibility condition is unconfirmed",
+            "unspecified_visibility": "The complete visibility condition is unspecified"
+        },
+        "effect": {
+            "change_level": "Change level state: {levels}",
+            "change_levels": "Change level state: {levels} (unnamed states shown by ID)",
+            "change_unnamed_level": "Change level state: Level state {id} (placeholder)",
+            "lock_layer": "Lock layer",
+            "map_area_index": "Map area {area} → image group {index}",
+            "select_images": "Select image group {index} ({count} images)",
+            "set_area": "{areas}: set state value {state}",
+            "set_areas": "Map areas {areas} (unnamed areas shown by ID): set state value {state}",
+            "set_unnamed_area": "Map area {id} (placeholder): set state value {state}",
+            "unlock_layer": "Unlock layer"
+        },
+        "event": {
+            "step_completes": "When the step completes",
+            "step_fails": "When the step fails"
+        },
+        "issues": {
+            "edge_shader": "Some native edge shaders are unverified; their fade formula is not assumed.",
+            "global_clipping": "Global clipping is not yet reconstructed for some native images.",
+            "image_projection": "Some native image projections are uncalibrated; those images are not drawn.",
+            "image_tint": "Some native images use additional color multiplication; only the original image and opacity are currently applied.",
+            "inferred_mask_visibility": "Area states follow ordered quest writes. Open-to-visible is corroborated inference, not a reconstruction of every client display rule.",
+            "layer_shape": "Some layer-selection volume shapes remain unresolved; only verified shapes are displayed.",
+            "layout_conflict": "Multiple native layouts share this image and remain unresolved; not drawn: {asset}",
+            "missing_image": "Missing native image: {id}",
+            "no_background": "No background is available; points and regions use game coordinates.",
+            "no_image_index": "The image-group index for {name} is unspecified; zero is not assumed.",
+            "no_level_image_index": "The image-group index for level state {id} (placeholder) is unspecified; zero is not assumed.",
+            "no_mask_association": "A reliable source-condition association for this image has not been found.",
+            "no_verified_image": "Some native images have resource references but no verified image file.",
+            "outer_fog": "Outer fog follows the union of native masks’ 0.5 contours with a pure black background and cyan-green outline; this static all-areas-open style does not simulate native clouds, edge distortion, unlocking or animation.",
+            "unbound_layer_write": "An unbound quest write prevents replay; visibility remains unknown.",
+            "unbound_mask_write": "Some state writes lack an exported task-step binding; this mask is not computed automatically.",
+            "unconfirmed_mask_rule": "The complete display rule for this controller remains unconfirmed; explicit image selection is retained.",
+            "unknown_layer_initial": "The initial layer unlock state is unknown; only associated quest writes are replayed."
+        },
+        "layer": {
+            "floor_name": "Floor name"
+        },
+        "mask": {
+            "area_placeholder": "Map area {id} (placeholder)",
+            "areas": "Map areas: {areas} (unnamed areas shown by ID)",
+            "configured_state": "Configured state (not current player state)",
+            "group": "Mask group {index}",
+            "image_group": "Image group {index}",
+            "image_index": "Image-group index",
+            "image_selector": "Image-group selector",
+            "level_active": "Level state active",
+            "level_mapping": "Level-state mapping",
+            "level_placeholder": "Level state {id} (placeholder)",
+            "placeholder": "Mask {index} (placeholder)"
+        },
+        "state": {
+            "closed": "Closed state",
+            "completed": "Completed",
+            "hidden": "Hidden",
+            "not_completed": "Not completed",
+            "open": "Open state",
+            "visible": "Visible"
+        },
+        "unnamed": {
+            "scene": "Unnamed scene {id}",
+            "floor": "Unnamed floor {id}",
+            "layer_extent": "Unnamed layer extent {id}",
+            "layer_group": "Unnamed layer group {id}"
+        }
     },
-    "normal": {
-        "copied": "Copied",
-        "loading": "Loading"
+    "material": {
+        "base_food": "Base Dish",
+        "specialty_character": "Specialty character"
+    },
+    "material_types": {
+        "forge": "Forging materials",
+        "material": "Local specialties and ingredients",
+        "develop": "Character and weapon enhancement materials",
+        "character_develop": "Boss materials",
+        "character_ascension": "Character ascension materials",
+        "character_talent": "Weekly boss materials",
+        "talent_develop": "Talent materials",
+        "weapon_ascension": "Weapon ascension materials",
+        "precious": "Precious items",
+        "chest": "Reward containers",
+        "gadget": "Gadgets",
+        "wood": "Wood",
+        "fish": "Fishing bait",
+        "food": "Food"
+    },
+    "uiHelp": {
+        "mapSettings": {
+            "inferredRename": "{from} → {to} (inferred to change after step {step} is completed)",
+            "find": "Find a place",
+            "overlays": "Areas and boundaries",
+            "visibility": "Visibility"
+        },
+        "search": {
+            "regex": "Regular expression",
+            "regexHelp": "Patterns are case-sensitive and preserve spaces and line breaks. Press Enter for a new line, then use Search to run it.",
+            "invalidRegex": "Invalid or unsupported expression (400). Check the syntax and keep it within 128 characters.",
+            "diffFailed": "Traveler comparison: {reason}",
+            "invalidTerm": "Invalid search (400). Check the search text, name placeholders, or shared link.",
+            "tooBroad": "Search too broad (422). Use a more specific expression or switch to literal text.",
+            "names": "To find a custom name, use {traveller} for the Traveler, {wanderer} for the Wanderer, or {littleOne} for the Little One. Typing a name only finds it where the original text spells it out.",
+            "traveller": "Results are shown for {current}. If no Traveler is selected in Settings, Aether is used. Choose “Compare Aether and Lumine matches” to see passages that match for only one twin. If both match a passage, differences in position or count are ignored."
+        }
+    },
+    "search": {
+        "newTab": "Open search in new tab",
+        "matches": "Matches on this page",
+        "locating": "Locating passage…",
+        "adjusted": "Changed {count} selections or conditions",
+        "noWitness": "No verified location in this view",
+        "overview": "Quest overview",
+        "unknown": "Step not uniquely identified",
+        "taskKind": {"dialog":"Dialogue","choice":"Choice","narration":"Narration","bubble":"Speech bubble"},
+        "inPage": "Find on page",
+        "term": "Search text",
+        "find": "Search",
+        "prev": "Previous match",
+        "next": "Next match",
+        "close": "Close",
+        "outside": "This match number is not on this page.",
+        "hidden": "Matching text outside the current view",
+        "failed": "Search is unavailable. Please try again later.",
+        "stale": "Showing results from the previous index.",
+        "empty": "No matches.",
+        "fields": "{count} matching fields",
+        "travellerDifferences": "Compare Aether and Lumine matches",
+        "differencesUnavailable": "The two travelers’ matching paths could not be compared.",
+        "onlyTraveller": "Only {name} matches",
+        "aether": "Aether",
+        "lumine": "Lumine",
+        "prevPage": "Previous",
+        "nextPage": "Next"
     },
     "menu": {
+        "search": "Search",
+        "navigation": "Navigation",
+        "close_navigation": "Close navigation",
+        "language": "Interface language",
+        "groups": {
+            "equipment": "Characters & gear",
+            "exploration": "World exploration",
+            "library": "Stories & texts",
+            "features": "Special collections"
+        },
+        "contents": "On this page",
         "title": "Inteyvat Wiki",
         "outfit": "Outfits",
         "home": "Home",
@@ -141,14 +422,213 @@
         "miliastra": "Miliastra Wonderland",
         "misc": "Miscellaneous"
     },
-    "book": {
-        "search": "Search books",
-        "all_collections": "All collections",
-        "no_results": "No books found"
+    "misc": {
+        "tutorial_category": "Tutorial category",
+        "tutorial_categories": {
+            "element": "Elements",
+            "enemy": "Enemies",
+            "system": "System",
+            "adventure": "Adventure",
+            "activity": "Events",
+            "other": "Other"
+        },
+        "loading": {
+            "conditions": "Conditions",
+            "title": "Trigger situations",
+            "count": "{count} situation types",
+            "action": "Action",
+            "areas": "Areas",
+            "terrain": "Terrain",
+            "unspecified": "Not specified",
+            "unnamed_area": "Missing area name",
+            "dungeon_type": "Domain type",
+            "dungeons": "Domains",
+            "scenes": "Scene IDs",
+            "dungeon_id": "Domain {id} (name missing)",
+            "dungeon_types": {
+                "character_master": "Character mastery challenge",
+                "ley_line_challenge": "Stygian Onslaught",
+                "tps_mercenaries": "TPS mercenaries",
+                "tps_shooting_range": "TPS shooting range"
+            },
+            "terrains": {
+                "city": "City",
+                "outdoor": "Outdoors"
+            },
+            "actions": {
+                "transport": "Normal teleport",
+                "quest_dungeon": "Enter a quest domain",
+                "daily_dungeon": "Enter a daily domain",
+                "tower": "Enter the Spiral Abyss",
+                "room": "Enter a room",
+                "login": "Log in",
+                "logout": "Log out",
+                "revive": "Revive",
+                "homeworld": "Enter the Serenitea Pot",
+                "island": "Enter an island",
+                "gcg_normal": "Enter a Genius Invokation TCG match",
+                "gcg_catpub": "Enter a Cat's Tail match",
+                "gcg_pve": "Enter Genius Invokation TCG (PVE)",
+                "gcg_ai": "Enter Genius Invokation TCG (AI)",
+                "gcg_pvp": "Enter Genius Invokation TCG (PVP)",
+                "gcg_festival": "Enter Genius Invokation TCG (Festival)",
+                "certain_dungeon": "Enter a specified domain",
+                "gcg_abc": "Enter Genius Invokation TCG (ABC)",
+                "miliastra_hall": "Enter a Miliastra Wonderland lobby",
+                "specified_room": "Enter a specified room"
+            }
+        },
+        "members": "Achievements in this collection",
+        "members_failed": "Achievement descriptions could not be loaded. You can still open achievements by name.",
+        "sections": {
+            "pc": "PC",
+            "mobile": "Mobile",
+            "ps": "PlayStation",
+            "ps5_title": "PS5 title",
+            "acquisition": "How to obtain",
+            "sender": "Sender",
+            "alternate_title": "Alternate title",
+            "subtitle": "Subtitle"
+        },
+        "search": "Search names, text, or source IDs",
+        "missing_name": "Source name missing — placeholder label",
+        "roles": {
+            "previous_stage": "Previous stage",
+            "next_stage": "Next stage",
+            "monster": "Related monsters",
+            "stage": "Related stages",
+            "lore": "Related lore",
+            "unlock_avatar": "Character unlock reference",
+            "unlock_costume": "Outfit unlock reference",
+            "unlock_material": "Material unlock reference",
+            "unlock_quest": "Quest unlock reference",
+            "group": "Group",
+            "region": "Region",
+            "outfit": "Outfit",
+            "unlock": "Unlock requirements",
+            "achievement": "Related achievements",
+            "tutorial": "Related tutorials",
+            "namecard": "Related namecards",
+            "profile_picture": "Related profile pictures",
+            "profile_frame": "Related profile frames",
+            "expedition": "Related expeditions",
+            "gallant_path": "Related Gallant Path entries"
+        },
+        "images": {
+            "loading_background": "Loading background",
+            "namecard_icon": "Namecard icon",
+            "namecard_banner": "Namecard banner",
+            "namecard_background": "Namecard background",
+            "profile_picture": "Profile picture",
+            "profile_frame": "Profile frame",
+            "monster_icon": "Monster icon (not a dedicated illustration)"
+        },
+        "types": {
+            "graeae_message": "Eye of Graeae Messages",
+            "achievement": "Achievement",
+            "achievement_group": "Achievement Collection",
+            "namecard": "Namecard",
+            "profile_picture": "Profile Picture",
+            "profile_frame": "Profile Frame",
+            "expedition": "Expedition",
+            "gallant_path": "Gallant Path",
+            "loading_tip": "Loading Tip",
+            "tutorial": "Tutorial"
+        }
+    },
+    "outfit": {
+        "types": {
+            "character": "Character Outfits",
+            "weapon": "Weapon Appearances",
+            "glider": "Wind Gliders"
+        },
+        "weapon_type": "Weapon type",
+        "appearance": "Appearance",
+        "default": "Default outfit",
+        "sources": "How to obtain",
+        "story": "Story"
+    },
+    "quest_item": {
+        "related_tasks": "Related Quests"
     },
     "readable": {
         "search": "Search readables",
         "no_results": "No readables found"
+    },
+    "settings": {
+        "traveller": "Traveler",
+        "traveller_name": "Traveler name",
+        "default_traveller_name": "Traveler",
+        "wanderer_name": "Wanderer name",
+        "default_wanderer_name": "Wanderer",
+        "littleone_name": "Little One name",
+        "default_littleone_name": "Little One"
+    },
+    "skill": {
+        "normal_attack": "Normal Attack",
+        "elemental_skill": "Elemental Skill",
+        "elemental_burst": "Elemental Burst",
+        "passive_talent": "Passive Talent"
+    },
+    "talent": {
+        "ascension_talent": "Ascension Talent",
+        "passive_talent": "Passive Talent",
+        "additional_talent": "Additional Talent"
+    },
+    "task_condition": {
+        "item": "Item",
+        "task": "Quest",
+        "task_with_step": "Quest / {step}",
+        "player": "Player",
+        "scene": "Scene",
+        "homeworld_new_talk": "New topic state",
+        "event": "Event",
+        "vehicle": "Vehicle",
+        "activity": "Event",
+        "variable": "Variable",
+        "global_variable": "Global variable",
+        "task_variable": "Quest variable",
+        "story_variable": "Story variable",
+        "item_count": "Quantity held",
+        "friendship": "Friendship level",
+        "quest_check": "Check result",
+        "activity_value": "Event condition value",
+        "city_level": "Region level",
+        "player_level": "Adventure Rank",
+        "scene_level": "World level tag",
+        "weapon_arkhe": "Arkhe alignment",
+        "open_state": "Feature unlock state",
+        "step_state": "Quest step state",
+        "gadget_state": "Gadget state",
+        "event_item_submit_state": "Event item submission state",
+        "event_item_lock_state": "Event item lock state",
+        "has_item": "Has item",
+        "male_player": "Uses Aether",
+        "daytime": "Daytime",
+        "daily_reward_available": "Daily reward available",
+        "daily_reward_received": "Daily reward received",
+        "nickname_match": "Nickname matched",
+        "current_avatar": "Current character",
+        "team_contains_avatar": "Character in party",
+        "has_avatar": "Character owned",
+        "quest_received": "Quest received",
+        "task_in_progress": "Quest in progress",
+        "item_giving_active": "Item submission active",
+        "item_giving_finished": "Item submission complete",
+        "in_vehicle": "In vehicle",
+        "present_at_scene": "Present in scene",
+        "scene_area_unlocked": "Area unlocked",
+        "has_blossom_talk": "Ley Line Blossom dialogue available",
+        "keyword_event": "Keyword event triggered",
+        "gcg_result": "Genius Invokation result matched",
+        "storyboard_running": "Cutscene running",
+        "lua_notify": "Script event triggered"
+    },
+    "text": {
+        "pronoun_he": "he",
+        "pronoun_she": "she",
+        "princess": "Princess",
+        "prince": "Prince"
     },
     "travel-log": {
         "npcs": "Resident NPC Dialogue",
@@ -192,6 +672,7 @@
         "unfix_current_step": "Unfix current step",
         "hidden_step": "Hidden Step",
         "hidden_task": "Hidden Quest",
+        "hide_hidden_tasks": "Hide hidden quests",
         "dialog": "Dialogue",
         "narration": "Floating Subtitles",
         "speech_bubble": "Speech Bubble",
@@ -246,73 +727,15 @@
             "failed": "failed"
         }
     },
-    "geography": {
-        "location": "Location",
-        "mondstadt": "Mondstadt", "liyue": "Liyue", "inazuma": "Inazuma", "sumeru": "Sumeru",
-        "fontaine": "Fontaine", "natlan": "Natlan", "nod-krai": "Nod-Krai", "snezhnaya": "Snezhnaya",
-        "others": "Other", "type": "Type", "area": "Region", "description": "Description",
-        "basic-info": "Basic Information", "tabs": "Tags", "viewpoint": "Viewpoint", "dungeon": "Domain"
-    },
-    "map": {
-        "teyvat": "Teyvat", "enkanomiya": "Enkanomiya", "the_chasm_underground_mines": "The Chasm: Underground Mines",
-        "sea_of_bygone_eras": "Sea of Bygone Eras", "ancient_sacred_mountain": "Ancient Sacred Mountain",
-        "temple_of_space": "Temple of Space", "simulanka": "Simulanka",
-        "settings": "Map settings",
-        "height": {
-            "title": "Area heights",
-            "close": "Close",
-            "pick": "Click the map to view area heights",
-            "explanation": "Area height ranges, not ground elevations",
-            "radius": "Radius (coordinate units)",
-            "position": "Map coordinates",
-            "matches": "{count} intersecting parts",
-            "empty": "No areas in range",
-            "axis": "Height",
-            "incomplete": "Incomplete height range",
-            "unknown": "Unknown",
-            "unnamed": "Unnamed area"
-        },
-        "location": "Map location",
-        "location_invalid": "Invalid map location",
-        "record_detail": "Details",
-        "record_failed": "Could not load details",
-        "loading": "Loading…",
-        "select_scene": "Choose a map or scene",
-        "surface": "Surface / select floor",
-        "scene_failed": "Could not load map",
-        "retry": "Retry",
-        "place_search": "Search places or people",
-        "no_results": "No matching places",
-        "markers": "Map markers",
-        "region_ranges": "Region extents",
-        "primary_areas": "Primary areas",
-        "secondary_areas": "Secondary areas",
-        "layer_ranges": "Layer activation extents",
-        "boundary_ranges": "Boundaries and masks",
-        "include_unknown": "Show content with unknown conditions",
-        "all_levels": "Show markers on all floors",
-        "mask_groups": {
-            "title": "View map conditions",
-            "reset_all": "Reset all conditions",
-            "unavailable": "No linked image",
-            "order_only": "Affects task order only",
-            "inferred": "Inferred from later steps",
-            "task_conflict": "Task order conflict; adjust states",
-            "conflict": "Image condition conflict; adjust states"
-        },
-        "unspecified": "Unspecified",
-        "open_record": "View related record",
-        "marker_kinds": {
-            "label": "Map labels",
-            "place": "Place icons",
-            "teleport": "Waypoints",
-            "statue": "Statues of The Seven",
-            "domain": "Domains",
-            "viewpoint": "Viewpoints",
-            "point": "Other points",
-            "npc": "People"
-        },
-        "excluded_extent": "Excluded extent",
-        "record_missing": "No details available"
+    "weapon": {
+        "ascension": "Ascension",
+        "level": "Level",
+        "type": "Weapon Type",
+        "star": "Rarity",
+        "base": "Base ATK",
+        "basic-info": "Basic Information",
+        "effect": "Weapon Effect",
+        "story": "Story",
+        "refine_material": "Refinement Material"
     }
 }
