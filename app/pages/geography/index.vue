@@ -1,81 +1,36 @@
 <template>
-    <el-container v-if="geographies">
-        <el-main>
-            <el-container>
-                <el-header>
-                    <el-tab>
-                        <el-tabs v-model="selected_type">
-                            <el-tab-pane v-for="type in type_list" :key="type" :label="$t(`geography.${type}`)"
-                                :name="type">
-                            </el-tab-pane>
-                        </el-tabs>
-                    </el-tab>
-                </el-header>
-                <el-row :gutter="20" style="width: 100%; row-gap: 20px;">
-                    <el-col :xs="12" :sm="12" :md="8" :lg="8" v-for="geography in show_geography_list"
-                        :key="geography.id">
-                        <NuxtLink :to="localePath(`/geography/${geography.id}`)" style="text-decoration: none;">
-                            <avatar-display-card :title="geography.name" :icon="geography.icon" font_size="1.0em">
-                            </avatar-display-card>
-                        </NuxtLink>
-                    </el-col>
-                    <el-col :xs="12" :sm="12" :md="8" :lg="8" v-for="i in 24" :key="i" style="height: 0px;">
-                    </el-col>
-                </el-row>
-            </el-container>
-        </el-main>
-        <el-aside width="100px" style="overflow-x: hidden;">
-            <el-affix :offset="60">
-                <el-checkbox-group v-model="selected_areas">
-                    <el-checkbox v-for="area in area_list" :value="area" :key="area" border
-                        style="height: 50px; margin-top: 10px; width: 100%;">
-                        {{ $t(`geography.${area}`) }}
-                    </el-checkbox>
-                    <div></div>
-                </el-checkbox-group>
-            </el-affix>
-        </el-aside>
-    </el-container>
+    <AvatarDirectoryLayout v-model:search="search" :loading="loading" :failed="failed" :empty="!show_geography_list.length">
+        <template #toolbar>
+            <el-tabs v-model="selected_type">
+                <el-tab-pane v-for="type in type_list" :key="type" :label="$t(`geography.${type}`)" :name="type" />
+            </el-tabs>
+        </template>
+        <AvatarDirectoryGrid :items="show_geography_list" base-path="/geography" density="landscape" v-slot="{ item: geography }">
+            <avatar-display-card :title="geography.name" :icon="geography.icon" font_size="1.0em" />
+        </AvatarDirectoryGrid>
+        <template v-if="selected_type !== 'region_intro'" #filters>
+            <el-checkbox-group v-model="selected_areas">
+                <el-checkbox v-for="area in area_list" :value="area" :key="area" border>
+                    {{ $t(`geography.${area}`) }}
+                </el-checkbox>
+            </el-checkbox-group>
+        </template>
+    </AvatarDirectoryLayout>
 </template>
 
 <script setup lang="ts">
-import type { GeographyPages } from '@inteyvat-wiki/wiki-contracts/geography';
+import { GEOGRAPHY_TYPES as type_list } from '@inteyvat-wiki/wiki-contracts/common';
+import type { GeographyArea } from '@inteyvat-wiki/wiki-contracts/common';
 
-const localePath = useLocalePath();
-const geographies = ref<GeographyPages>();
+const { locale } = useI18n();
+const { search, matches, type_filter, multi_filter } = useDirectoryQuery(useRoute(), useRouter());
+const { items: geographies, loading, failed } = useDirectoryPages(() => get_geographies(), [locale]);
 
-const show_geography_list = computed(() => {
-    if (!geographies.value) return [];
-    return geographies.value.filter((geography) => {
-        if (!geography.show) return false;
-        if (selected_type.value && selected_type.value !== geography.type) {
-            return false;
-        }
-        if (selected_areas.value.length > 0 && !selected_areas.value.includes(geography.area)) {
-            return false;
-        }
-        return true;
-    });
-});
-
-const type_list = ['viewpoint', 'dungeon'];
-const area_list = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'nod-krai', 'snezhnaya'];
-const selected_type = ref<string>('viewpoint');
-const selected_areas = ref<string[]>([]);
-
-onMounted(async () => {
-    geographies.value = await get_geographies();
-});
-
-onMounted(() => {
-    selected_type.value = localStorage.getItem('geography_selected_types') || 'viewpoint';
-});
-
-watch(selected_type, (newType) => {
-    localStorage.setItem('geography_selected_types', newType);
-});
-
-useHead({
-    title: $t('menu.geography'),
-})
+const selected_type = type_filter(type_list, 'viewpoint', 'geography_selected_types');
+const category_items = computed(() => geographies.value.filter(item => item.show && item.type === selected_type.value));
+const area_list = computed(() => [...new Set(category_items.value.flatMap(item => item.type === 'region_intro' ? [] : [item.area]))]);
+const selected_areas = multi_filter<GeographyArea>('area', () => area_list.value);
+const active_areas = computed(() => new Set(selected_areas.value.filter(area => area_list.value.includes(area))));
+const show_geography_list = computed(() => category_items.value.filter(item =>
+    (item.type === 'region_intro' || !active_areas.value.size || active_areas.value.has(item.area)) && matches.value(item.name)));
 </script>

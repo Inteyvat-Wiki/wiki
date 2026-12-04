@@ -1,5 +1,5 @@
 <template>
-    <NuxtLink :to="localePath(`/outfit/${item.id}`)" class="outfit-entry" :class="`entry-${item.type}`">
+    <NuxtLink :to="entryLink(`/outfit/${item.id}`, item.name)" class="outfit-entry" :class="`entry-${item.type}`">
         <el-card shadow="hover">
             <el-image v-if="item.icon && !image_failed" :src="item.icon" :alt="name" fit="contain" loading="lazy"
                 class="entry-image" @error="image_failed = true" />
@@ -15,16 +15,15 @@
 import type { OutfitPage } from '@inteyvat-wiki/wiki-contracts/outfit';
 import { entry_plain_text } from '~~/shared/archive_display';
 const props = defineProps<{ item: OutfitPage }>();
-const localePath = useLocalePath();
+const entryLink = useEntryLink();
 const name = computed(() => entry_plain_text(props.item.name));
 const image_failed = ref(false);
 watch(() => props.item.icon, () => { image_failed.value = false; });
 </script>
 
 <style scoped>
-.outfit-entry { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.outfit-entry { --card-base-inset: 16px; display: block; min-width: 0; color: inherit; text-decoration: none; }
 .outfit-entry :deep(.el-card) { height: 100%; box-sizing: border-box; }
-.outfit-entry :deep(.el-card__body) { padding: 16px; }
 .entry-image { display: block; width: 100%; margin: 0 auto 12px; background: var(--el-fill-color-extra-light); border-radius: 4px; }
 .entry-character .entry-image { width: min(100%, 112px); aspect-ratio: 1; max-height: 112px; }
 .entry-glider .entry-image { aspect-ratio: 2 / 1; max-height: 220px; }

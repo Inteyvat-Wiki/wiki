@@ -1,12 +1,12 @@
 <template>
     <el-container v-if="chapter_group">
-        <el-main>
+        <el-main class="directory-surface">
             <div id="basic-info">
                 <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
                     <el-col :span="24">
                         <el-card>
                             <div class="basic-info-header">
-                                <title-with-icon :title="chapter_group.name" :icon="group_icon"
+                                <title-with-icon :title="chapter_group.name" :source="[chapter_group, 'name']" :icon="group_icon"
                                     need_background />
                                 <el-tag>{{ $t(`travel-log.type.${chapter_group.type}`) }}</el-tag>
                             </div>
@@ -15,7 +15,11 @@
                 </el-row>
             </div>
 
-            <div v-for="chapter in chapter_group.chapters" :id="chapter.id" :key="chapter.id"
+            <div class="chapter-search">
+                <DirectorySearchInput v-model="search" :label="$t('travel-log.search_tasks')" />
+                <el-empty v-if="!shown_chapters.length" :description="$t('archive.no_results')" />
+            </div>
+            <div v-for="{ chapter, task_ids } in shown_chapters" :id="chapter.id" :key="chapter.id"
                 style="margin-top: 20px;">
                 <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
                     <el-col :span="24">
@@ -26,16 +30,16 @@
                                         <el-image :src="chapter.icon" fit="contain" />
                                     </div>
                                     <div class="chapter-card-info">
-                                        <span class="chapter-card-name">{{ chapter.name }}</span>
+                                        <span class="chapter-card-name"><InlineText :text="chapter.name" :source="[chapter,'name']" /></span>
                                         <el-text type="info" size="small">
-                                            {{ $t('travel-log.task_count', { count: chapter.tasks.length }) }}
+                                            {{ $t('travel-log.task_count', { count: task_ids.length }) }}
                                         </el-text>
                                     </div>
                                 </div>
                             </template>
-                            <div v-if="chapter.tasks.length > 0" class="task-grid">
-                                <NuxtLink v-for="task_name in chapter.tasks" :key="task_name"
-                                    :to="localePath(`/travel-log/task/${task_name}`)" class="card-link">
+                            <div v-if="task_ids.length" class="directory-grid" data-grid="media">
+                                <NuxtLink v-for="task_name in task_ids" :key="task_name"
+                                    :to="entryLink(`/travel-log/task/${task_name}`, task_map[task_name] && get_task_title(task_map[task_name], task_name))" class="card-link">
                                     <el-card shadow="hover" class="task-card">
                                         <div class="task-card-content">
                                             <div class="task-card-title"
@@ -60,13 +64,27 @@
 <script setup lang="ts">
 import { read_page_data } from '~/utils/page';
 import { with_consistent_content } from '~/utils/content_snapshot';
-import type { ChapterGroup, TaskPage, TaskPages } from '~/types/travel_log';
+import type { TaskPage } from '~/types/travel_log';
 
-const localePath = useLocalePath();
-const chapter_group = ref<ChapterGroup>();
-const tasks = ref<TaskPages>([]);
+const entryLink = useEntryLink();
+const id = String(useRoute().params.name);
+const { data } = useSearchableContent(() => with_consistent_content(scope => Promise.all([
+    read_page_data(id, get_chapter_groups, get_chapter_group, scope).then(({ items }) => items[0]),
+    get_tasks(scope),
+])));
+const chapter_group = computed(() => data.value?.[0]);
+const tasks = computed(() => data.value?.[1] ?? []);
 const task_map = computed<Record<string, TaskPage>>(() =>
     Object.fromEntries(tasks.value.map(task => [task.id, task])));
+const { search, matches } = useDirectoryQuery(useRoute(), useRouter());
+const shown_chapters = computed(() => (chapter_group.value?.chapters ?? []).flatMap(chapter => {
+    if (matches.value(chapter.name)) return [{ chapter, task_ids: chapter.tasks }];
+    const task_ids = chapter.tasks.filter(id => {
+        const task = task_map.value[id];
+        return matches.value(get_task_title(task, id), task?.description);
+    });
+    return task_ids.length ? [{ chapter, task_ids }] : [];
+}));
 
 const group_icon = computed(() => chapter_group.value?.chapters[0]?.icon || null);
 
@@ -74,20 +92,11 @@ function get_task_title(task: TaskPage | undefined, fallback: string) {
     return task?.name || (task ? $t('travel-log.hidden_task') : fallback);
 }
 
-onMounted(async () => {
-    [chapter_group.value, tasks.value] = await with_consistent_content(scope => Promise.all([
-        read_page_data(useRoute().params.name as string, get_chapter_groups, get_chapter_group, scope)
-            .then(({ items }) => items[0]),
-        get_tasks(scope),
-    ]));
-});
-
-useHead({
-    title: computed(() => chapter_group.value ? chapter_group.value.name : $t('normal.loading')),
-});
+useEntryTitle(() => chapter_group.value?.name);
 </script>
 
 <style scoped>
+.chapter-search { margin-top: 20px; }
 .basic-info-header {
     display: flex;
     flex-wrap: wrap;
@@ -121,11 +130,6 @@ useHead({
     line-height: 1.4;
 }
 
-.task-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
-}
 
 .card-link {
     display: block;

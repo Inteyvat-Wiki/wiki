@@ -11,6 +11,17 @@ const layouts: Record<string, Record<string, ArchiveListLayout>> = {
         expedition: 'media', gallant_path: 'media', loading_tip: 'text', tutorial: 'text', graeae_message: 'index' },
 };
 
+// A category's columns must not move when one image fails (or the first result changes).
+export function archive_grid_profile(category: string, type: string) {
+    if (category === 'serenitea' && type === 'companion') return 'companion';
+    if (category === 'misc' && type === 'loading_tip') return 'tip';
+    if ((category === 'misc' && type === 'expedition') || (category === 'miliastra' && type === 'suit')
+        || (category === 'serenitea' && ['realm', 'suite'].includes(type)) || (category === 'miliastra' && type === 'hall')) return 'feature';
+    return archive_type_layout(category, type);
+}
+
+export const archive_type_layout = (category: string, type: string) => layouts[category]?.[type] || 'compact';
+
 export function archive_list_icon(category: string, item: { type: string; icon: string | null }, failed = false): string | null {
     // Loading-tip icons are category markers, not illustrations of their text.
     return !failed && (archive_images_enabled(category, item.type) || archive_has_title_avatar(category, item.type)) && !(category === 'misc' && item.type === 'loading_tip')
@@ -18,6 +29,6 @@ export function archive_list_icon(category: string, item: { type: string; icon: 
 }
 
 export function archive_list_layout(category: string, type: string, has_image: boolean): ArchiveListLayout {
-    const layout = layouts[category]?.[type] || 'compact';
+    const layout = archive_type_layout(category, type);
     return !has_image && ['gallery', 'portrait', 'landscape', 'media'].includes(layout) ? 'compact' : layout;
 }

@@ -1,4 +1,5 @@
 import { entry_plain_text } from '~~/shared/archive_display';
+import { directory_matcher } from '~~/shared/directory_search';
 import type { ArchiveClassification } from '~~/shared/archive';
 import { ARCHIVE_TAG_GROUPS, archive_tag_group, archive_sorted_tags, type ArchiveCardTag } from '~~/shared/archive_tags';
 import type { CascaderProps } from 'element-plus';
@@ -88,9 +89,9 @@ export function filter_archive_classifications<T extends ClassifiedPage>(items: 
 export function filter_archive_pages<T extends { id: string; name: string; description: string; type: string; show: boolean; source_id?: string }>(
     items: T[], search: string, type: string,
 ): T[] {
-    const query = search.trim().toLocaleLowerCase();
+    const matches = directory_matcher(search);
     return items.filter(item => item.show && (type === 'all' || item.type === type)
-        && (!query || entry_plain_text(`${item.id} ${item.source_id || ''} ${item.name} ${item.description}`).toLocaleLowerCase().includes(query)));
+        && matches(item.id, item.source_id, item.name, item.description));
 }
 
 export function archive_page_number(value: unknown, count: number, size: number): number {

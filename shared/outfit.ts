@@ -1,7 +1,7 @@
 import type { OutfitItem, OutfitPage, OutfitType } from '@inteyvat-wiki/wiki-contracts/outfit';
 import { isOutfitType } from '@inteyvat-wiki/wiki-contracts/outfit';
 import type { WikiImage } from '@inteyvat-wiki/wiki-contracts/common';
-import { entry_plain_text } from './archive_display';
+import { directory_matcher } from './directory_search';
 import { gallery_size, type GallerySize } from './gallery_layout';
 
 export function outfit_selected_type(value: unknown): OutfitType {
@@ -9,9 +9,8 @@ export function outfit_selected_type(value: unknown): OutfitType {
 }
 
 export function filter_outfit_pages(items: readonly OutfitPage[], type: OutfitType, search: string): OutfitPage[] {
-    const query = search.trim().toLocaleLowerCase();
-    return items.filter(item => item.show && item.type === type && (!query
-        || entry_plain_text(`${item.name} ${item.description} ${item.character?.name || ''}`).toLocaleLowerCase().includes(query)));
+    const matches = directory_matcher(search);
+    return items.filter(item => item.show && item.type === type && matches(item.name, item.description, item.character?.name));
 }
 
 // A single semantic variant is enough for the detail gallery; keep the richest available one.
@@ -28,7 +27,7 @@ export function outfit_gallery_size(type: OutfitType, images: readonly WikiImage
 }
 
 export const OUTFIT_LIST_LAYOUT = Object.freeze({
-    character: { minWidth: 190, layout: 'gallery' },
-    weapon: { minWidth: 240, layout: 'media' },
-    glider: { minWidth: 300, layout: 'landscape' },
+    character: 'gallery',
+    weapon: 'media',
+    glider: 'landscape',
 } as const);

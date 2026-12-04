@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { archive_list_icon, archive_list_layout } from '../app/utils/archive_list_layout';
+import { archive_list_icon, archive_list_layout, archive_grid_profile } from '../app/utils/archive_list_layout';
 import { archive_selected_type } from '../app/utils/archive_list';
 import { filter_archive_pages } from '../app/utils/archive_list';
 assert.equal(filter_archive_pages([{id:'english_name', source_id:'achievement-123', name:'Name', description:'', type:'achievement', show:true}], '123', 'achievement').length, 1);
@@ -28,19 +28,20 @@ assert.equal(archive_list_layout('misc', 'achievement_group', true), 'gallery');
 const entry_component = fs.readFileSync('app/components/ArchiveListEntry.vue', 'utf8');
 assert(!entry_component.includes("if (props.category === 'miliastra' && props.item.type === 'costume') return '';"), 'costume galleries retain the shared description summary');
 assert(entry_component.includes('.entry-miliastra-costume.layout-gallery .entry-image,\n.entry-miliastra-catalog.layout-gallery .entry-image'), 'costumes and catalogs share the same centered image size');
-assert(entry_component.includes('@container archive-grid (min-width: 960px) { .entry-misc-loading_tip.layout-text { grid-column: span 6; } }'), 'loading tips use two columns only with sufficient content width');
+assert.equal(archive_grid_profile('misc', 'loading_tip'), 'tip');
 assert(entry_component.includes('.entry-misc-loading_tip.layout-text .entry-content { display: block; }'), 'two-column loading tips retain a readable title-above-body layout');
 assert(entry_component.includes('.entry-misc-expedition.layout-media .entry-image { width: 160px; height: 72px; flex-basis: 160px; }'));
 assert(entry_component.includes('.entry-misc-expedition.layout-media .entry-image { width: 120px; height: 56px; flex-basis: 120px; }'));
-assert(entry_component.includes('@container archive-grid (max-width: 239px)'), 'very narrow content must use one readable gallery column');
 assert(entry_component.includes('v-if="title_avatar && icon"'), 'title avatars require an available image');
 assert(entry_component.includes('v-if="icon && !title_avatar"'), 'title avatars must not repeat beside the whole card');
 assert(entry_component.includes('class="round_icon entry-title-avatar"'), 'player avatars use a compact rounded title image');
 assert(entry_component.includes('.entry-serenitea-companion .entry-title-avatar { width: 48px; height: 48px; flex-basis: 48px; }'), 'companion avatars need more room without enlarging TCG avatars');
-assert(entry_component.includes('.entry-serenitea-companion.layout-index { grid-column: auto; width: 100%; max-width: 240px; }'), 'companion cards must not stretch into wide rows');
-assert(entry_component.includes('min-height: 80px; box-sizing: border-box; padding: 16px;'), 'companion rows retain comfortable height');
-assert(fs.readFileSync('app/components/ArchiveList.vue', 'utf8').includes('.archive-grid.companion-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }'), 'companion columns follow available content width rather than fixed viewport spans');
-assert(fs.readFileSync('app/components/ArchiveList.vue', 'utf8').includes('container: archive-grid / inline-size'));
+assert.equal(archive_grid_profile('serenitea', 'companion'), 'companion');
+assert.match(entry_component, /\.entry-serenitea-companion\.layout-index :deep\(\.el-card__body\)\s*\{[^}]*min-height: 80px;[^}]*padding-block: var\(--el-card-padding\)/,
+    'companion rows keep their minimum height and full shared card inset');
+assert.equal(archive_grid_profile('miliastra', 'costume'), 'gallery');
+assert.equal(archive_grid_profile('tcg', 'card'), 'portrait');
+assert.equal(archive_grid_profile('misc', 'expedition'), 'feature');
 for (const [category, type] of [['misc', 'achievement_group'], ['serenitea', 'furniture'], ['miliastra', 'costume'], ['miliastra', 'catalog']]) {
     assert.equal(archive_list_layout(category!, type!, false), 'compact');
     assert.equal(archive_list_icon(category!, {type:type!, icon:'/images/card.png'}, true), null);

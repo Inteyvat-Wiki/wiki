@@ -1,53 +1,36 @@
 <template>
-    <el-container v-if="weapons">
-        <el-main>
-            <el-row :gutter="20" style="width: 100%; row-gap: 50px;">
-                <el-col :xs="12" :sm="12" :md="8" :lg="4" v-for="weapon in show_weapon_list" :key="weapon.id">
-                    <NuxtLink :to="localePath(`/weapon/${weapon.id}`)" style="text-decoration: none;">
-                        <avatar-display-card :title="weapon.name" :icon="weapon.icon" :border_star="weapon.star"
-                            :left_top_subicon="`/images/mess/${weapon.type}.png`" />
-                    </NuxtLink>
-                </el-col>
-                <el-col :xs="12" :sm="12" :md="8" :lg="4" v-for="i in 24" :key="i" style="height: 0px;">
-                </el-col>
-            </el-row>
-        </el-main>
-        <el-aside width="100px" style="overflow-x: hidden;">
-            <el-affix :offset="30">
-                <el-checkbox-group v-model="selected_types">
-                    <el-checkbox v-for="type in type_list" :value="type" :key="type" border
-                        style="height: 50px; margin-top: 10px;">
-                        <div class="round_icon">
-                            <el-image :src="`/images/mess/${type}.png`" style="width: 40px; height: 40px;" />
-                        </div>
-                    </el-checkbox>
-                </el-checkbox-group>
-                <el-checkbox-group v-model="selected_stars" style="margin-top: 50px;">
-                    <el-checkbox v-for="star in star_list" :value="star" :key="star" border
-                        style="height: 50px; margin-top: 10px;">
-                        <el-icon v-for="i in star" :key="i" :style="{ color: `var(--star-${star}-color)` }">
-                            <StarFilled />
-                        </el-icon>
-                    </el-checkbox>
-                </el-checkbox-group>
-            </el-affix>
-        </el-aside>
-    </el-container>
+    <AvatarDirectoryLayout v-model:search="search" :loading="loading" :failed="failed" :empty="!show_weapon_list.length">
+        <AvatarDirectoryGrid :items="show_weapon_list" base-path="/weapon" v-slot="{ item: weapon }">
+            <avatar-display-card :title="weapon.name" :icon="weapon.icon" :border_star="weapon.star" :left_top_subicon="`/images/mess/${weapon.type}.png`" />
+        </AvatarDirectoryGrid>
+        <template #filters>
+            <el-checkbox-group v-model="selected_types">
+                <el-checkbox v-for="type in type_list" :value="type" :key="type" border>
+                    <div class="round_icon">
+                        <el-image :src="`/images/mess/${type}.png`" :alt="$t(`common.${type}`)" class="filter-icon" />
+                    </div>
+                </el-checkbox>
+            </el-checkbox-group>
+            <el-checkbox-group v-model="selected_stars">
+                <el-checkbox v-for="star in star_list" :value="star" :key="star" :aria-label="`${$t('weapon.star')}: ${star}`" border>
+                    <el-icon v-for="i in star" :key="i" aria-hidden="true" :style="{ color: `var(--star-${star}-color)` }">
+                        <StarFilled />
+                    </el-icon>
+                </el-checkbox>
+            </el-checkbox-group>
+        </template>
+    </AvatarDirectoryLayout>
 </template>
 
 <script setup lang="ts">
-import type { WeaponPages } from '~/types/weapon';
+import { WEAPON_TYPES as type_list } from '@inteyvat-wiki/wiki-contracts/common';
 import { StarFilled } from '@element-plus/icons-vue';
 
-const localePath = useLocalePath();
-const weapons = ref<WeaponPages>();
-
-onMounted(async () => {
-    weapons.value = await getWeapons();
-});
+const { locale } = useI18n();
+const { search, matches, multi_filter } = useDirectoryQuery(useRoute(), useRouter());
+const { items: weapons, loading, failed } = useDirectoryPages(() => getWeapons(), [locale]);
 
 const show_weapon_list = computed(() => {
-    if (!weapons.value) return [];
     return weapons.value.filter((weapon) => {
         if (!weapon.show) return false;
         if (selected_types.value.length > 0 && !selected_types.value.includes(weapon.type)) {
@@ -56,16 +39,11 @@ const show_weapon_list = computed(() => {
         if (selected_stars.value.length > 0 && !selected_stars.value.includes(weapon.star)) {
             return false;
         }
-        return true;
+        return matches.value(weapon.name);
     });
 });
 
-const type_list = ['sword', 'claymore', 'polearm', 'bow', 'catalyst'];
 const star_list = [5, 4, 3, 2, 1];
-const selected_types = ref<string[]>([]);
-const selected_stars = ref<number[]>([]);
-
-useHead({
-    title: $t('menu.weapon'),
-})
+const selected_types = multi_filter('type', () => type_list);
+const selected_stars = multi_filter('star', () => star_list);
 </script>

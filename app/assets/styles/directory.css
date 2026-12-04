@@ -1,0 +1,49 @@
+/* Lists budget space per entry. auto-fill keeps a short/filtered row the same width
+   as a full row; using the real container also accounts for navigation and filters. */
+.page-content .directory-surface {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: clamp(12px, 1.25vw, 28px);
+    container: directory / inline-size;
+}
+.directory-grid {
+    --tile-min: 18rem;
+    --tile-frame: calc(2 * var(--card-extra-inset));
+    --tile-gap: clamp(12px, 1.35cqi, 24px);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--tile-min) + var(--tile-frame))), 1fr));
+    gap: var(--tile-gap);
+    align-content: start;
+}
+.directory-grid[data-grid="text"] { --tile-frame: 0px; }
+.directory-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.directory-grid[data-grid="mini"] { --tile-min: 6rem; }
+.directory-grid[data-grid="dense"] { --tile-min: 7.5rem; }
+/* Separate these cards with a wider gutter, not oversized artwork. */
+.directory-grid[data-grid="avatar"] {
+    --tile-min: 10.75rem;
+    --tile-gap: clamp(14px, 1.6cqi, 28px);
+}
+.directory-grid[data-grid="portrait"] { --tile-min: 10rem; }
+.directory-grid[data-grid="gallery"] { --tile-min: 11rem; }
+.directory-grid[data-grid="companion"] { --tile-min: 12rem; }
+.directory-grid[data-grid="index"] { --tile-min: 14rem; }
+.directory-grid[data-grid="landscape"] { --tile-min: 17rem; }
+.directory-grid[data-grid="feature"] { --tile-min: 23rem; }
+.directory-grid[data-grid="tip"] { --tile-min: 29rem; }
+.directory-grid[data-grid="text"] { --tile-min: 36rem; }
+/* Small image cards remain legible in pairs; text cards fall to one column naturally. */
+@container directory (max-width: 38rem) {
+    .directory-grid[data-grid="mini"] { --tile-min: 5.5rem; }
+    .directory-grid[data-grid="avatar"], .directory-grid[data-grid="gallery"],
+    .directory-grid[data-grid="portrait"] { --tile-min: 8.25rem; }
+    .directory-grid[data-grid="companion"] { --tile-min: 10.5rem; }
+}
+@container directory (max-width: 22rem) {
+    /* Keep small image cards in pairs on phones when the original tracks fit. */
+    .directory-grid { --tile-frame: 0px; }
+}
+.directory-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.directory-search-field { display: flex; width: 100%; max-width: 32rem; margin-bottom: 16px; }
+.directory-toolbar .directory-search-field { margin-bottom: 0; }

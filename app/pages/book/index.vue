@@ -1,52 +1,27 @@
 <template>
-    <el-container v-if="books">
-        <el-main>
-            <el-row :gutter="20" style="width: 100%; row-gap: 20px; margin-bottom: 20px;">
-                <el-col :xs="24" :sm="12">
-                    <el-input v-model="search" :placeholder="$t('book.search')" clearable />
-                </el-col>
-                <el-col :xs="24" :sm="12">
-                    <el-select v-model="selected_set" :placeholder="$t('book.all_collections')" clearable filterable
-                        style="width: 100%;">
-                        <el-option v-for="set in sets" :key="set" :label="set" :value="set" />
-                    </el-select>
-                </el-col>
-            </el-row>
-            <el-row :gutter="20" style="width: 100%; row-gap: 20px;">
-                <el-col :xs="12" :sm="8" :md="6" :lg="3" v-for="book in show_book_list" :key="book.id">
-                    <NuxtLink :to="localePath(`/book/${book.id}`)" style="text-decoration: none;">
-                        <avatar-display-card :title="book.name" :icon="book.icon" font_size="1.0em">
-                            <template #left_top v-if="book.items.length > 1">
-                                <el-tag type="primary" size="small" style="margin-top: -25px; margin-left: -10px;">{{
-                                    `+${book.items.length - 1}`
-                                }}</el-tag>
-                            </template>
-                        </avatar-display-card>
-                    </NuxtLink>
-                </el-col>
-            </el-row>
-            <el-empty v-if="show_book_list.length === 0" :description="$t('book.no_results')" />
-        </el-main>
-    </el-container>
+    <AvatarDirectoryLayout v-model:search="search" :search-label="$t('book.search')" :loading="loading" :failed="failed" :empty="!show_book_list.length">
+        <template #searchFilters>
+            <el-select v-model="selected_set" :placeholder="$t('book.all_collections')" clearable filterable>
+                <el-option v-for="set in sets" :key="set" :label="set" :value="set" />
+            </el-select>
+        </template>
+        <AvatarDirectoryGrid :items="show_book_list" base-path="/book" density="dense" v-slot="{ item: book }">
+            <avatar-display-card :title="book.name" :icon="book.icon" font_size="1.0em" :extra-count="book.items.length - 1" />
+        </AvatarDirectoryGrid>
+    </AvatarDirectoryLayout>
 </template>
 
 <script setup lang="ts">
-import type { BookPages } from '@inteyvat-wiki/wiki-contracts/book';
-
-const localePath = useLocalePath();
-const books = ref<BookPages>();
-const search = ref('');
-const selected_set = ref('');
-const sets = computed(() => [...new Set(books.value?.filter(book => book.show).map(book => book.set).filter(Boolean) || [])]);
-const show_book_list = computed(() => (books.value || []).filter(book =>
-    book.show &&
-    (!selected_set.value || book.set === selected_set.value)
-    && `${book.name} ${book.set}`.toLowerCase().includes(search.value.trim().toLowerCase())
-));
-
-onMounted(async () => {
-    books.value = await get_books();
+const { locale } = useI18n();
+const { items: books, loading, failed } = useDirectoryPages(() => get_books(), [locale]);
+const { search, matches, query_string, update_query } = useDirectoryQuery(useRoute(), useRouter());
+const selected_set = computed({
+    get: () => query_string('set'),
+    set: (value: string) => { void update_query({ set: value || undefined }); },
 });
-
-useHead({ title: $t('menu.book') });
+const sets = computed(() => [...new Set(books.value.filter(book => book.show).map(book => book.set).filter(Boolean))]);
+const show_book_list = computed(() => {
+    return books.value.filter(book => book.show && (!selected_set.value || book.set === selected_set.value)
+        && matches.value(book.name, book.set));
+});
 </script>

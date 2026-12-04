@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const jiti = createJiti(import.meta.url, { fsCache: false, alias: { '#server': `${root}/server`, '~~': root, '~': `${root}/app` } });
 const boundary = await jiti.import('../server/utils/content_boundary.ts');
 const outfit = await jiti.import('../shared/outfit.ts');
+const { entry_title_location } = await jiti.import('../app/utils/page_title.ts');
 const display = await jiti.import('../shared/archive_display.ts');
 const routes = await jiti.import('../shared/content_routes.ts');
 const { create_outfit_processor } = await jiti.import('../server/utils/outfit.ts');
@@ -63,7 +64,8 @@ const read = path => fs.readFileSync(`${root}/${path}`, 'utf8');
 const load = (path, mocks, globals) => load_source(read(path), path, mocks, globals);
 const reads = [];
 let document = raw, pages = [page];
-const reader = load('server/utils/page.ts', { './content_boundary': boundary, '#server/utils/read': {
+const reader = load('server/utils/page.ts', { './scan_scope': await jiti.import('../server/utils/scan_scope.ts'),
+    './content_boundary': boundary, '#server/utils/read': {
     read_common: async path => { reads.push(path); assert.equal(path, 'outfit/ids'); return [page.id]; },
     read_lang: async (path, lang) => {
         reads.push(`${lang}/${path}`);
@@ -103,7 +105,7 @@ assert.equal(reads.filter(path => path === 'outfit/ids').length, 2 * OUTFIT_TYPE
     'Every safe item request reads one fresh index; lists and unsafe IDs do not');
 
 const inline_api = load('server/api/inline-link/[category]/[name].ts', {
-    ...api_mocks, '#server/utils/archive_text': await jiti.import('../server/utils/archive_text.ts'),
+    ...api_mocks, '#server/utils/response_text': await jiti.import('../server/utils/response_text.ts'), '#server/utils/archive_text': await jiti.import('../server/utils/archive_text.ts'),
     '#server/utils/text': await jiti.import('../server/utils/text.ts'),
 }, globals).default;
 const inline = await inline_api({ lang: 'en', context: { params: { category: 'outfit', name: page.id } } });
@@ -112,6 +114,8 @@ assert.equal(inline.icon, undefined, 'missing icons are omitted from inline summ
 
 const requests = [];
 const client = load('app/utils/api.ts', { '~~/shared/content_routes': routes, '~~/shared/i18n': require('@inteyvat-wiki/wiki-contracts/language'),
+    './page_search': await jiti.import('../app/utils/page_search.ts'),
+    '~~/shared/settings': await jiti.import('../shared/settings.ts'),
     '~~/shared/data_release': await jiti.import('../shared/data_release.ts'),
     './content_snapshot': await jiti.import('../app/utils/content_snapshot.ts') }, {
     $fetch: { create: () => async path => { requests.push(path); return {}; } },
@@ -175,16 +179,17 @@ for (const type of OUTFIT_TYPES) {
             images: [{ kind, url: '/art.png' }, { kind: 'icon', url: '/icon.png' }] })), size);
     }
     for (const columns of [1, 2, 4, 8]) {
-        const capacity = pagination.list_page_size(columns, outfit.OUTFIT_LIST_LAYOUT[type].layout);
+        const capacity = pagination.list_page_size(columns, outfit.OUTFIT_LIST_LAYOUT[type]);
         assert(capacity % columns === 0 && capacity <= 120);
-        const anchor = pagination.list_page_anchor('3', '24', 200);
+        const anchor = 48;
         const page = pagination.list_anchor_page(anchor, capacity);
         assert((page - 1) * capacity <= anchor && page * capacity > anchor);
     }
 }
 assert(gallery_size('outfit', 'character').imageHeight > gallery_size('outfit', 'character').imageWidth);
 assert(gallery_size('outfit', 'glider').imageWidth > gallery_size('outfit', 'glider').imageHeight);
-assert(outfit.OUTFIT_LIST_LAYOUT.glider.minWidth > outfit.OUTFIT_LIST_LAYOUT.character.minWidth);
+assert.equal(outfit.OUTFIT_LIST_LAYOUT.glider, 'landscape');
+assert.equal(outfit.OUTFIT_LIST_LAYOUT.character, 'gallery');
 
 // Compile and render the actual entry component, not a copy of its conditional image logic.
 const vue = require('vue');
@@ -194,11 +199,11 @@ const entry_source = read('app/components/OutfitListEntry.vue');
 const { descriptor } = parse(entry_source);
 const compiled = compileScript(descriptor, { id: 'outfit-entry-test', inlineTemplate: true });
 const Entry = load_source(compiled.content, 'OutfitListEntry.vue', { '~~/shared/archive_display': display }, {
-    computed: vue.computed, ref: vue.ref, watch: vue.watch, useLocalePath: () => path => path,
+    computed: vue.computed, ref: vue.ref, watch: vue.watch, useEntryLink: () => entry_title_location,
 }).default;
 async function render_entry(item) {
     const app = vue.createSSRApp(Entry, { item });
-    app.component('NuxtLink', vue.defineComponent({ props: ['to'], setup: (props, { slots }) => () => vue.h('a', { href: props.to }, slots.default?.()) }));
+    app.component('NuxtLink', vue.defineComponent({ props: ['to'], setup: (props, { slots }) => () => vue.h('a', { href: typeof props.to === 'string' ? props.to : props.to.path }, slots.default?.()) }));
     app.component('ElCard', vue.defineComponent({ setup: (_, { slots }) => () => vue.h('article', slots.default?.()) }));
     app.component('ElImage', vue.defineComponent({ props: ['src', 'alt'], setup: props => () => vue.h('img', { src: props.src, alt: props.alt }) }));
     app.component('InlineText', vue.defineComponent({ props: ['text'], setup: props => () => vue.h('span', { innerHTML: props.text }) }));
@@ -214,9 +219,10 @@ for (const type of OUTFIT_TYPES) {
 }
 const list_source = read('app/components/OutfitList.vue');
 const detail_source = read('app/components/OutfitDetail.vue');
-assert(list_source.includes('list_page_anchor') && list_source.includes('ResizeObserver'));
+// Search, resize and navigation behavior are exercised by check_directory_list.mjs.
 assert(list_source.includes('v-for="type in OUTFIT_TYPES"') && !list_source.includes('name="all"'));
-assert(list_source.includes('repeat(auto-fill, minmax(min(100%, var(--entry-width)), 1fr))'));
+assert(list_source.includes('v-for="item in filtered"') && list_source.includes(':data-grid="layout"'));
+assert(!list_source.includes('PagedDirectoryGrid'), 'outfits display the entire filtered category');
 assert(entry_source.includes('.entry-character .entry-image { width: min(100%, 112px); aspect-ratio: 1; max-height: 112px; }'));
 assert(!entry_source.includes('aspect-ratio: 3 / 4'), 'list icons are square character heads, not portrait artwork');
 assert(entry_source.includes('aspect-ratio: 2 / 1'));
