@@ -58,7 +58,7 @@ function set_conditions(value: TaskConditionValues) {
 function select_dialog(key: string, value: number) {
     selections.value = key === 'entry' ? { entry: value } : { ...selections.value, [key]: value };
 }
-watch(() => props.npc, () => { input_values.value = {}; restart(); });
+watch(() => props.npc.npc_id, () => { input_values.value = {}; restart(); });
 defineExpose({ restart });
 </script>
 

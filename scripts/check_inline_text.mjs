@@ -13,7 +13,7 @@ assert.equal(await render('A &amp; &lt;img src=x onerror=&quot;bad()&quot;&gt;')
     '<span>A &amp; &lt;img src=x onerror=&quot;bad()&quot;&gt;</span>', 'entities remain text, never reinterpreted as markup');
 assert.equal(await render('<script>alert(1)</script><style>body{display:none}</style><!--hidden--><iframe>bad</iframe><svg><a>bad</a></svg>ok'),
     '<span>ok</span>');
-assert.equal(await render('<unknown>visible <b>bold</b></unknown>'), '<span>visible <b>bold</b></span>');
+assert.equal(await render('<unknown>visible <b>bold</b></unknown>'), '<span>&lt;unknown&gt;visible <b>bold</b>&lt;/unknown&gt;</span>');
 const attributes = await render('<span id="x" onclick="bad()" v-html="bad" class="colored_content hidden" style="color:#12345678;position:fixed;background:url(x);text-align:center" data-ruby="&quot;&lt;img&gt;" data-id="108">text</span>');
 assert.equal(attributes, '<span><span class="colored_content" style="color:#12345678;text-align:center" data-ruby="&quot;&lt;img&gt;" data-id="108">text</span></span>');
 assert.equal(await render('<span style="color:expression(bad);text-align:url(x)" data-id="javascript:bad">text</span>'), '<span><span>text</span></span>');

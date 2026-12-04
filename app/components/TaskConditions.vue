@@ -3,12 +3,12 @@
         <div v-for="group in groups" :key="group.id" class="task-condition" :title="availability?.[group.id]?.title">
             <NuxtLink v-if="is_external_step_condition(group.sample)"
                 :to="localePath(get_step_path(group.sample))" class="condition-title step-link">
-                <inline-text :text="group.sample.title" />
-                <el-text type="info"><inline-text :text="group.sample.subtitle" /></el-text>
+                <inline-text :text="group.sample.title" :source="[group.sample, 'title']" />
+                <el-text type="info"><inline-text :text="group.sample.subtitle" :source="[group.sample, 'subtitle']" /></el-text>
             </NuxtLink>
             <div v-else class="condition-title">
-                <inline-text :text="group.sample.title" />
-                <el-text type="info"><inline-text :text="group.sample.subtitle" /></el-text>
+                <inline-text :text="group.sample.title" :source="[group.sample, 'title']" />
+                <el-text type="info"><inline-text :text="group.sample.subtitle" :source="[group.sample, 'subtitle']" /></el-text>
             </div>
 
             <el-radio-group :model-value="displayValues?.[group.id] ?? model[group.id] ?? ''" :disabled="availability?.[group.id]?.disabled" @update:model-value="set_condition(group.id, $event)" size="small">
@@ -29,6 +29,7 @@
                     <el-radio-button :value="false">{{ $t('travel-log.no') }}</el-radio-button>
                 </template>
             </el-radio-group>
+            <slot name="note" :id="group.id" />
         </div>
     </div>
 </template>

@@ -1,12 +1,12 @@
 <template>
     <el-descriptions border :column="1">
         <template #title>
-            <title-with-icon :title="character.name" :icon="character.icon" :preview="true" />
+            <title-with-icon :title="character.name" :source="[character, 'name']" :icon="character.icon" :preview="true" />
         </template>
         <el-descriptions-item :label="$t('character.element')" :min-width="'100px'">
             {{ $t(`common.${character.element}`) }}
         </el-descriptions-item>
-        <el-descriptions-item :label="$t('character.weapon')" :min-width="'100px'">
+        <el-descriptions-item :label="$t('common.weapon')" :min-width="'100px'">
             {{ $t(`common.${character.weapon}`) }}
         </el-descriptions-item>
         <el-descriptions-item :label="$t('character.star')" :min-width="'100px'">
@@ -14,8 +14,9 @@
                 <StarFilled />
             </el-icon>
         </el-descriptions-item>
-        <el-descriptions-item v-for="item in character.info" :key="item.title" :label="item.title" :min-width="'100px'">
-            <div><InlineText :text="item.description" /></div>
+        <el-descriptions-item v-for="item in character.info" :key="item.title" :min-width="'100px'">
+            <template #label><InlineText :text="item.title || ''" :source="[item,'title']" /></template>
+            <div><InlineText :text="item.description" :source="[item, 'description']" /></div>
         </el-descriptions-item>
     </el-descriptions>
     <div style="margin-top: 15px; display: flex; justify-content: center;">
@@ -43,7 +44,8 @@
         <el-descriptions-item :label="$t('character.def')">
             {{ character.stats.def[character_ascension]?.[character_level] }}
         </el-descriptions-item>
-        <el-descriptions-item v-for="item in character.stats.substats" :key="item.name" :label="item.name">
+        <el-descriptions-item v-for="item in character.stats.substats" :key="item.name">
+            <template #label><InlineText :text="item.name || ''" :source="[item,'name']" /></template>
             {{ item.value[character_ascension] }}
         </el-descriptions-item>
     </el-descriptions>

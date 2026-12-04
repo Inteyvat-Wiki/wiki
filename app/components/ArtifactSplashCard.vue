@@ -1,8 +1,7 @@
 <template>
     <el-row justify="center">
         <el-col v-for="item in artifact_item" :key="item.name" :span="4">
-            <el-image :src="item.icon" :preview-src-list="[item.icon]" hide-on-click-modal
-                style="width: 100%; height: auto; display: block; object-fit: contain;" />
+            <EntryImagePreview :src="item.icon" :alt="item.name" />
         </el-col>
     </el-row>
 </template>

@@ -1,10 +1,10 @@
 <template>
-    <el-container v-if="task">
+    <el-container v-if="task" data-page-anchors>
         <el-main>
             <el-page-header @back="navigateTo(localePath('/travel-log'))">
                 <template #content>
                     <div class="page-title">
-                        <span>{{ task.name || $t('travel-log.hidden_task') }}</span>
+                        <span><InlineText :text="task_title" :source="[task,'name']" /></span>
                         <el-button :icon="ElIconDocumentCopy" size="small" circle class="copy-button"
                             :title="$t('travel-log.copy_task')" :aria-label="$t('travel-log.copy_task')"
                             @click="copy_task_dialogs" />
@@ -21,18 +21,18 @@
             <el-card style="margin-top: 20px;">
                 <el-descriptions border :column="1">
                     <el-descriptions-item v-if="task.chapter" :label="$t('travel-log.chapter')">
-                        {{ task.chapter }}
+                        <InlineText :text="task.chapter" :source="[task,'chapter']" />
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.description" :label="$t('travel-log.description')">
-                        <div><InlineText :text="task.description" /></div>
+                        <div><InlineText :text="task.description" :source="[task, 'description']" /></div>
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.unlock_description" :label="$t('travel-log.unlock_description')">
-                        <div><InlineText :text="task.unlock_description" /></div>
+                        <div><InlineText :text="task.unlock_description" :source="[task, 'unlock_description']" /></div>
                     </el-descriptions-item>
                     <el-descriptions-item v-if="task.previous_tasks.length > 0" :label="$t('travel-log.prev_tasks')">
                         <div class="task-links">
                             <NuxtLink v-for="task_name in task.previous_tasks" :key="task_name"
-                                :to="localePath(`/travel-log/task/${task_name}`)">
+                                :to="entryLink(`/travel-log/task/${task_name}`, task_names[task_name])">
                                 {{ task_names[task_name] || task_name }}
                             </NuxtLink>
                         </div>
@@ -40,7 +40,7 @@
                     <el-descriptions-item v-if="task.suggested_tasks.length > 0" :label="$t('travel-log.suggest_tasks')">
                         <div class="task-links">
                             <NuxtLink v-for="task_name in task.suggested_tasks" :key="task_name"
-                                :to="localePath(`/travel-log/task/${task_name}`)">
+                                :to="entryLink(`/travel-log/task/${task_name}`, task_names[task_name])">
                                 {{ task_names[task_name] || task_name }}
                             </NuxtLink>
                         </div>
@@ -63,7 +63,7 @@
                                 <template #title>
                                     <div class="task-step-title"
                                         :class="{ 'task-step-title-hidden': item.step.hidden }">
-                                        <span class="task-step-name">{{ get_step_title(item) }}</span>
+                                        <span class="task-step-name"><InlineText :text="get_step_title(item)" :source="[item.step,'description']" /></span>
                                         <el-tag v-if="item.key === current_step_key" type="primary" size="small">
                                             {{ $t('travel-log.current_step') }}
                                         </el-tag>
@@ -79,32 +79,32 @@
                                 </template>
                                 <task-talk v-for="entry in get_narrations(item.key, 'start')" :key="entry.key"
                                     class="step-talks" :talk="entry.narration"
-                                    :ref="instance => set_talk_ref(`narration-${entry.key}`, instance)"
+                                    :ref="instance => set_talk_ref(`narration-${entry.key}`, instance)" :data-search-scope="`narration-${entry.key}`"
                                     :condition_values="condition_values" :current_step="item.key" :step_keys="step_keys" />
                                 <task-talk v-for="entry in get_bubbles(item.key, 'start')" :key="`bubble-${entry.key}`"
                                     class="step-talks" :talk="entry.bubble"
-                                    :ref="instance => set_talk_ref(`bubble-${entry.key}`, instance)"
+                                    :ref="instance => set_talk_ref(`bubble-${entry.key}`, instance)" :data-search-scope="`bubble-${entry.key}`"
                                     :condition_values="condition_values" :current_step="item.key" :step_keys="step_keys" />
                                 <div v-for="segment in get_step_talk_state(item).segments" :key="segment.selector_key"
                                     class="step-talks">
                                     <talk-flow-selector :talks="task.talks" :segment="segment" class="step-talk-selector"
                                         @select="select_flow_option" />
                                     <task-talk v-if="segment.talk_key !== undefined" :key="segment.talk_key"
-                                        :ref="instance => set_talk_ref(`step-${item.key}-${segment.talk_key}`, instance)"
+                                        :ref="instance => set_talk_ref(`step-${item.key}-${segment.talk_key}`, instance)" :data-search-scope="`step-${item.key}-${segment.talk_key}`"
                                         :talk="task.talks[segment.talk_key]!" :segment="segment"
                                         v-model:input_values="flow_input_values"
-                                        :mode="talk_display_mode" :condition_values="condition_values"
+                                        :mode="mode_for('step-'+item.key+'-'+segment.talk_key)" :condition_values="condition_values"
                                         :current_step="item.key" :step_keys="step_keys"
                                         @select="select_flow_option" />
                                 </div>
                                 <task-item-operations :operations="item.step.operations" />
                                 <task-talk v-for="entry in get_narrations(item.key, 'finish', 'failed')" :key="entry.key"
                                     class="step-talks" :talk="entry.narration"
-                                    :ref="instance => set_talk_ref(`narration-${entry.key}`, instance)"
+                                    :ref="instance => set_talk_ref(`narration-${entry.key}`, instance)" :data-search-scope="`narration-${entry.key}`"
                                     :condition_values="condition_values" :current_step="item.key" :step_keys="step_keys" />
                                 <task-talk v-for="entry in get_bubbles(item.key, 'finish', 'failed')" :key="`bubble-${entry.key}`"
                                     class="step-talks" :talk="entry.bubble"
-                                    :ref="instance => set_talk_ref(`bubble-${entry.key}`, instance)"
+                                    :ref="instance => set_talk_ref(`bubble-${entry.key}`, instance)" :data-search-scope="`bubble-${entry.key}`"
                                     :condition_values="condition_values" :current_step="item.key" :step_keys="step_keys" />
                             </el-collapse-item>
                         </el-collapse>
@@ -112,7 +112,7 @@
                 </el-col>
 
                 <el-col :span="24" :lg="8">
-                    <el-affix :offset="20" class="side-panel-affix">
+                    <div class="side-panel-sticky">
                         <div class="side-panel">
                             <el-splitter layout="vertical" class="side-panel-splitter">
                                 <el-splitter-panel v-if="selectable_conditions.length > 0"
@@ -137,10 +137,13 @@
                                         </template>
                                         <div v-if="visible_extra_talks.length > 0" class="extra-talks">
                                             <task-talk v-for="item in visible_extra_talks" :key="item.key"
-                                                :ref="instance => set_talk_ref(`extra-${item.key}`, instance)"
+                                                :ref="instance => set_talk_ref(`extra-${item.key}`, instance)" :data-search-scope="`extra-${item.key}`"
                                                 :talk="item.talk" :extra="true"
                                                 :talks="task.talks" :talk_key="item.key"
-                                                :mode="talk_display_mode" :condition_values="optional_condition_values"
+                                                :controlled_selections="(extras[item.key] || empty_controls).selections" :input_values="(extras[item.key] || empty_controls).inputs"
+                                                @select="(k,v)=>update_extra(item.key,{selections:{...extras[item.key]?.selections,[k]:v}})"
+                                                @update:input_values="v=>update_extra(item.key,{inputs:v})"
+                                                :mode="mode_for('extra-'+item.key)" :condition_values="optional_condition_values"
                                                 :current_step="current_step_key" :step_keys="step_keys"
                                                 @initial_conditions="set_talk_initial_conditions(`extra-${item.key}`, $event)" />
                                         </div>
@@ -148,7 +151,7 @@
                                 </el-splitter-panel>
                             </el-splitter>
                         </div>
-                    </el-affix>
+                    </div>
                 </el-col>
             </el-row>
             <el-card v-if="task.operations?.some(operation => operation.type === 'item')" style="margin-top: 20px;">
@@ -160,6 +163,10 @@
 </template>
 
 <script setup lang="ts">
+import { page_inset } from '~/utils/page_scroll';
+import { route_session, search_page_key, type Occurrence } from '~/utils/page_search';
+import { task_attribution, changed_state, type SearchState, type Controls } from '~/utils/task_search';
+import { task_bridge, hit_marks, visible_mark, witness } from '~/utils/task_search_bridge';
 import { read_page_data } from '~/utils/page';
 import { with_consistent_content } from '~/utils/content_snapshot';
 import type {
@@ -181,7 +188,9 @@ import TaskTalkComponent from '~/components/TaskTalk.vue';
 import { copy_dialog_text } from '~/utils/dialog_copy';
 
 const route = useRoute();
+const router = useRouter();
 const localePath = useLocalePath();
+const entryLink = useEntryLink();
 const task = ref<Task>();
 const tasks = ref<TaskPages>([]);
 const current_step_key = ref(0);
@@ -191,7 +200,15 @@ const condition_values = ref<TaskConditionValues>({});
 const dialog_initial_conditions = ref<Record<string, TaskCondition[]>>({});
 const flow_selections = ref<TaskFlowSelections>({});
 const flow_input_values = ref<TaskConditionValues>({});
-const scroll_container = ref<HTMLElement>();
+
+const extras = ref<Record<string,Controls>>({});
+const empty_controls:Controls={selections:{},inputs:{}};
+function update_extra(root:number, patch:Partial<Controls>){
+    extras.value={...extras.value,[root]:{...(extras.value[root]||empty_controls),...patch}};
+}
+const search_scope=ref('');
+const search_step=ref<number>();
+function mode_for(scope:string){return search_scope.value===scope?'both':talk_display_mode.value;}
 const talk_display_mode = ref<TalkDisplayMode>('both');
 const conditions_panel_size = ref<string | number>('45%');
 const extra_talks_panel_size = ref<string | number>('55%');
@@ -347,6 +364,7 @@ function select_flow_option(key: string, value: unknown) {
 }
 
 function select_current_step(step_key: number) {
+    search_step.value=undefined;
     if (step_key !== current_step_key.value) {
         current_step_key.value = step_key;
         current_step_fixed.value = false;
@@ -373,9 +391,9 @@ function get_step_button_title(step_key: number) {
 }
 
 function update_current_step_from_scroll() {
-    if (current_step_fixed.value || !task.value || !scroll_container.value) return;
-    const container_top = scroll_container.value.getBoundingClientRect().top;
-    const activation_line = container_top + scroll_container.value.clientHeight * 0.2;
+    if (current_step_fixed.value || search_step.value!==undefined || !task.value) return;
+    const inset = page_inset();
+    const activation_line = inset + (window.innerHeight - inset) * 0.2;
     let current_key: number | undefined;
 
     for (const item of steps.value) {
@@ -398,55 +416,124 @@ function get_step_title(item: { key: number, step: TaskStep }) {
     return item.step.description || `${$t('travel-log.step')} ${item.key}`;
 }
 
-const task_title = computed(() => task.value
-    ? task.value.name || $t('travel-log.hidden_task')
-    : $t('normal.loading'));
+const task_title = computed(() => task.value ? task.value.name || $t('travel-log.hidden_task') : '');
 
-async function set_initial_step() {
+function set_initial_step() {
     expanded_step_keys.value = steps.value.map(item => item.key.toString());
-    const query_step = Number(route.query.step);
+    const hash_step = /^#step-(\d+)$/.exec(route.hash);
+    const query_step = Number(hash_step?.[1] ?? route.query.step);
     const key = step_keys.value.includes(query_step) ? query_step : step_keys.value[0];
     if (key === undefined) return;
 
     current_step_key.value = key;
     current_step_fixed.value = false;
-    if (route.hash !== `#step-${key}`) return;
-    await nextTick();
-    document.getElementById(`step-${key}`)?.scrollIntoView({ block: 'start' });
 }
 
-onMounted(async () => {
+function capture():SearchState {
+    return {values:toRaw(condition_values.value),selections:toRaw(flow_selections.value),inputs:toRaw(flow_input_values.value),
+        extras:toRaw(extras.value),step:current_step_key.value};
+}
+function restore(s:SearchState){
+    condition_values.value=s.values;flow_selections.value=s.selections;flow_input_values.value=s.inputs;extras.value=s.extras;
+    current_step_key.value=s.step;
+}
+function open_target(step:number|undefined,scope?:string){
+    if(step!==undefined){
+        search_step.value=current_step_key.value=step;
+        if(!expanded_step_keys.value.includes(String(step))) expanded_step_keys.value=[...expanded_step_keys.value,String(step)];
+    }
+    if(scope?.startsWith('extra-') && parseFloat(String(extra_talks_panel_size.value))===0){
+        conditions_panel_size.value='45%';extra_talks_panel_size.value='55%';
+    }
+    if(scope)talk_refs.get(scope)?.set_expanded(true);
+}
+function preferred_mark(marks:HTMLElement[]){
+    const current=String(current_step_key.value);
+    const local=marks.filter(m=>m.closest('.el-collapse-item')?.id==='step-'+current ||
+        m.closest<HTMLElement>('[data-search-scope]')?.dataset.searchScope?.startsWith('extra-'));
+    return local.find(m=>search_scope.value && m.closest<HTMLElement>('[data-search-scope]')?.dataset.searchScope===search_scope.value)
+        || local[0] || marks[0];
+}
+async function reveal(hit:Occurrence,signal:AbortSignal){
+    const doc=task.value;if(!doc||signal.aborted)return;
+    const before=capture(), signature=JSON.stringify(before);
+    const oldExpansion=expanded_step_keys.value, oldScope=search_scope.value,oldStep=search_step.value;
+    const oldSizes=[conditions_panel_size.value,extra_talks_panel_size.value] as const;
+    function checkpoint(scope?:string){
+        const oldOpen=scope?talk_refs.get(scope)?.expanded:undefined;
+        return ()=>{
+            restore(before);expanded_step_keys.value=oldExpansion;search_scope.value=oldScope;search_step.value=oldStep;
+            [conditions_panel_size.value,extra_talks_panel_size.value]=oldSizes;
+            if(oldOpen!==undefined && scope)talk_refs.get(scope)?.set_expanded(oldOpen);
+        };
+    }
+    const marks=hit_marks(hit),existing=preferred_mark(marks.filter(visible_mark))||preferred_mark(marks);
+    if(existing){
+        const scope=existing.closest<HTMLElement>('[data-search-scope]')?.dataset.searchScope;
+        const step=existing.closest<HTMLElement>('.el-collapse-item[id^="step-"]')?.id.slice(5);
+        const rollback=checkpoint(scope);
+        open_target(step?Number(step):scope?.startsWith('extra-')?current_step_key.value:undefined,scope);
+        await nextTick();
+        if(!signal.aborted && existing.isConnected && visible_mark(existing))return [];
+        rollback();await nextTick();
+        if(signal.aborted)return;
+    }
+    const plan=await witness(toRaw(doc),hit,JSON.parse(signature) as SearchState,signal);
+    if(!plan || signal.aborted || task.value!==doc || signature!==JSON.stringify(capture()))return;
+    const rollback=checkpoint(plan.scope);
+    const state=changed_state(before,plan.changes);
+    search_step.value=plan.step;restore({...state,step:plan.step});search_scope.value=plan.scope||'';
+    await nextTick();
+    open_target(plan.step,plan.scope);
+    await nextTick();
+    // A flow witness alone is insufficient: the exact API field and occurrence must render in that pane.
+    if(!signal.aborted && hit_marks(hit).some(m=>visible_mark(m) && (!plan.scope ||
+        m.closest<HTMLElement>('[data-search-scope]')?.dataset.searchScope===plan.scope)))return plan.changes;
+    rollback();
+}
+
+function release_search_step(event:Event){
+    if(!(event.target instanceof Element) || !event.target.closest('.side-panel,.site-navigation'))search_step.value=undefined;
+}
+onMounted(() => {
+    window.addEventListener('wheel',release_search_step,{passive:true});
+    window.addEventListener('touchstart',release_search_step,{passive:true});
+    window.addEventListener('scroll', update_current_step_from_scroll, { passive: true });
     const saved_mode = localStorage.getItem(talk_display_mode_storage_key) as TalkDisplayMode | null;
     if (saved_mode === 'both' || saved_mode === 'options_only' || saved_mode === 'bubbles_only') {
         talk_display_mode.value = saved_mode;
     }
-    const loaded = await with_consistent_content(async scope => {
-        const pages = await get_tasks(scope);
-        const { items } = await read_page_data(route.params.name as string, async () => pages, get_task, scope);
-        return { pages, task: items[0] };
-    });
-    tasks.value = loaded.pages;
-    task.value = loaded.task;
-    const container = document.querySelector<HTMLElement>('.page-scrollbar .el-scrollbar__wrap');
-    if (container) {
-        scroll_container.value = container;
-        container.addEventListener('scroll', update_current_step_from_scroll, { passive: true });
-    }
-    await set_initial_step();
-    await nextTick();
-    update_current_step_from_scroll();
+    watch(()=>search_page_key(route),async (_key,_old,onCleanup)=>{
+        let active=true;
+        const session=route_session(router,route);
+        const slot=session?task_bridge(session):undefined;
+        onCleanup(()=>{active=false;if(slot)slot.value=undefined;});
+        search_step.value=undefined;search_scope.value='';
+        const id=String(route.params.name);
+        const loaded = await with_consistent_content(async scope => {
+            const pages = await get_tasks(scope);
+            const { items } = await read_page_data(id, async () => pages, get_task, scope);
+            return { pages, task: items[0] };
+        });
+        if(!active)return;
+        const initial=!task.value;
+        tasks.value=loaded.pages;task.value=loaded.task;
+        if(initial)set_initial_step();
+        if(slot && loaded.task)slot.value={describe:task_attribution(loaded.task),preferred_mark,reveal};
+    },{immediate:true});
 });
 
 onBeforeUnmount(() => {
-    scroll_container.value?.removeEventListener('scroll', update_current_step_from_scroll);
+    window.removeEventListener('wheel',release_search_step);
+    window.removeEventListener('touchstart',release_search_step);
+    window.removeEventListener('scroll', update_current_step_from_scroll);
 });
 
-watch(() => route.query.step, () => void set_initial_step());
+watch([() => route.query.step, () => /^#step-\d+$/.test(route.hash) ? route.hash : ''],
+    ([step, hash], [oldStep]) => { if (!route.query.q && (hash || step !== oldStep)) set_initial_step(); });
 watch(talk_display_mode, value => localStorage.setItem(talk_display_mode_storage_key, value));
 
-useHead({
-    title: task_title,
-});
+useEntryTitle(() => task_title.value);
 </script>
 
 <style scoped>
@@ -540,8 +627,8 @@ useHead({
 .side-panel {
     box-sizing: border-box;
     width: 100%;
-    height: calc(100vh - 40px);
-    max-height: calc(100vh - 40px);
+    height: calc(100dvh - var(--page-inset) - 16px);
+    max-height: calc(100dvh - var(--page-inset) - 16px);
     overflow: hidden;
     padding-right: 4px;
 }
@@ -576,15 +663,14 @@ useHead({
     overflow-y: auto;
 }
 
-.side-panel-affix {
-    width: 100%;
-}
+.side-panel-sticky { position: sticky; top: var(--page-inset); }
 
 :deep(.el-collapse-item__content) {
     padding-bottom: 20px;
 }
 
 @media (max-width: 1199px) {
+    .side-panel-sticky { position: static; }
     .side-panel {
         height: auto;
         max-height: none;

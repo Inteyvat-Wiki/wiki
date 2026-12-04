@@ -1,85 +1,75 @@
 <template>
-    <el-container v-if="props.item" class="page-with-anchor">
-        <el-main>
-            <template v-for="{ item, anchorId } in anchorItems" :key="anchorId">
-                <div style="margin-top: 20px; margin-bottom: 20px;">
-                    <div :id="anchorId">
-                        <entry-media-layout :images="item.icon ? [{ name: item.name, url: item.icon }] : []" :size="gallery_size('common', 'icon')">
-                                <el-card>
-                                    <el-descriptions border :column="1">
-                                        <template #title>
-                                            <title-with-icon :title="item.name" :icon="item.icon" />
-                                        </template>
-                                        <el-descriptions-item v-if="item.star" :label="$t('item.star')"
+    <PageSections v-if="props.item" :links="sections">
+        <template v-for="{ item, anchorId } in anchorItems" :key="anchorId">
+            <div style="margin-top: 20px; margin-bottom: 20px;">
+                <div :id="anchorId">
+                    <entry-media-layout :images="item.icon ? [{ name: item.name, url: item.icon }] : []" :size="gallery_size('common', 'icon')">
+                            <el-card>
+                                <el-descriptions border :column="1">
+                                    <template #title>
+                                        <title-with-icon :title="item.name" :source="[item, 'name']" :icon="item.icon" />
+                                    </template>
+                                    <el-descriptions-item v-if="item.star" :label="$t('item.star')"
+                                        :min-width="'100px'">
+                                        <el-icon v-for="i in item.star" :key="i" style="color: #f7ba2a">
+                                            <StarFilled />
+                                        </el-icon>
+                                    </el-descriptions-item>
+                                    <template v-for="info in item.info">
+                                        <el-descriptions-item v-if="info.type == 'description'"
                                             :min-width="'100px'">
-                                            <el-icon v-for="i in item.star" :key="i" style="color: #f7ba2a">
-                                                <StarFilled />
-                                            </el-icon>
+                                            <template #label><InlineText :text="info.title || ''" :source="[info,'title']" /></template>
+                                            <inline-text :text="info.description" :source="[info, 'description']" />
                                         </el-descriptions-item>
-                                        <template v-for="info in item.info">
-                                            <el-descriptions-item v-if="info.type == 'description'" :label="info.title"
-                                                :min-width="'100px'">
-                                                <inline-text :text="info.description" />
-                                            </el-descriptions-item>
-                                        </template>
-                                    </el-descriptions>
-                                </el-card>
-                        </entry-media-layout>
-                    </div>
-                    <template v-for="info in item.info">
-                        <div v-if="info.type == 'normal'" style="margin-top: 20px;">
-                            <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
-                                <el-col :span="24">
-                                    <el-card>
-                                        <template #header v-if="info.title">
-                                            <span>{{ info.title }}</span>
-                                        </template>
-                                        <div class="el-descriptions"><inline-text :text="info.description" /></div>
-                                    </el-card>
-                                </el-col>
-                            </el-row>
-                        </div>
-                        <div v-if="info.type == 'text'" style="margin-top: 20px;">
-                            <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
-                                <el-col :span="24">
-                                    <el-card>
-                                        <template #header v-if="info.title">
-                                            <span>{{ info.title }}</span>
-                                        </template>
-                                        <normal-text :text="info.description" :border="true" />
-                                    </el-card>
-                                </el-col>
-                            </el-row>
-                        </div>
-                        <div v-if="info.type == 'text-list'" style="margin-top: 20px;">
-                            <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
-                                <el-col :span="24">
-                                    <el-card>
-                                        <template #header v-if="info.title">
-                                            <span>{{ info.title }}</span>
-                                        </template>
-                                        <template v-for="(description, index) in info.description" :key="index">
-                                            <normal-text :text="description" :border="true" />
-                                            <hr v-if="index < info.description.length - 1" class="content-separator" />
-                                        </template>
-                                    </el-card>
-                                </el-col>
-                            </el-row>
-                        </div>
-                    </template>
+                                    </template>
+                                </el-descriptions>
+                            </el-card>
+                    </entry-media-layout>
                 </div>
-            </template>
-        </el-main>
-        <el-aside width="100px">
-            <el-affix :offset="60" :z-index="0">
-                <el-anchor :offset="70" container=".page-scrollbar .el-scrollbar__wrap">
-                    <el-anchor-link v-for="{ item, anchorId } in anchorItems" :href="`#${anchorId}`" :key="anchorId">
-                        {{ item.name }}
-                    </el-anchor-link>
-                </el-anchor>
-            </el-affix>
-        </el-aside>
-    </el-container>
+                <template v-for="info in item.info">
+                    <div v-if="info.type == 'normal'" style="margin-top: 20px;">
+                        <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
+                            <el-col :span="24">
+                                <el-card>
+                                    <template #header v-if="info.title">
+                                        <span><InlineText :text="info.title" :source="[info,'title']" /></span>
+                                    </template>
+                                    <div class="el-descriptions"><inline-text :text="info.description" :source="[info, 'description']" /></div>
+                                </el-card>
+                            </el-col>
+                        </el-row>
+                    </div>
+                    <div v-if="info.type == 'text'" style="margin-top: 20px;">
+                        <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
+                            <el-col :span="24">
+                                <el-card>
+                                    <template #header v-if="info.title">
+                                        <span><InlineText :text="info.title" :source="[info,'title']" /></span>
+                                    </template>
+                                    <normal-text :text="info.description" :source="[info, 'description']" :border="true" />
+                                </el-card>
+                            </el-col>
+                        </el-row>
+                    </div>
+                    <div v-if="info.type == 'text-list'" style="margin-top: 20px;">
+                        <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
+                            <el-col :span="24">
+                                <el-card>
+                                    <template #header v-if="info.title">
+                                        <span><InlineText :text="info.title" :source="[info,'title']" /></span>
+                                    </template>
+                                    <template v-for="(description, index) in info.description" :key="index">
+                                        <normal-text :text="description" :source="[info.description,index]" :border="true" />
+                                        <hr v-if="index < info.description.length - 1" class="content-separator" />
+                                    </template>
+                                </el-card>
+                            </el-col>
+                        </el-row>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </PageSections>
 </template>
 
 <script setup lang="ts" generic="ItemTypes extends string | null">
@@ -105,6 +95,8 @@ const anchorItems = computed(() => items.value.map((item, index) => ({
     item,
     anchorId: getAnchorId(item.name, index),
 })));
+
+const sections = computed(() => anchorItems.value.map(({ anchorId, item }) => ({ id: anchorId, label: item.name })));
 
 function getAnchorId(name: string, index: number) {
     const slug = name

@@ -1,3 +1,24 @@
+@import './directory.css';
+
+/* Keep artwork at its existing size; budget the extra room inside each content card. */
+.page-content { --card-extra-inset: clamp(4px, .4vw, 6px); }
+.page-content .el-card { --el-card-padding: calc(var(--card-base-inset, 20px) + var(--card-extra-inset)); }
+
+/* The site menu and the in-page contents use the same navigation treatment. */
+.wiki-nav-link {
+    padding: 6px 10px;
+    font-size: var(--el-font-size-base);
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+    border-inline-start: 2px solid var(--el-border-color-light);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+.wiki-nav-link:hover, .wiki-nav-link[aria-current] {
+    color: var(--el-color-primary);
+    border-color: currentColor;
+}
+
 .round_icon {
     border-radius: 20%;
     overflow: hidden;
@@ -14,15 +35,6 @@
     height: auto;
     margin-left: auto;
     margin-right: auto;
-}
-
-.page-with-anchor > .el-main {
-    padding-right: 8px;
-}
-
-.page-with-anchor > .el-aside {
-    padding-right: 8px;
-    overflow-x: hidden;
 }
 
 /* 让 el-text 服从父容器的对齐方式，不使用 Element Plus 默认的居中对齐 */

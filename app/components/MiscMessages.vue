@@ -12,8 +12,8 @@
                     :class="{ 'message-outgoing': !item.node.speaker, 'message-continuation': message_continues(path, index), 'message-with-image': !!item.node.image?.url }">
                     <talk-bubble v-if="item.node.text" :item="{ kind: 'dialog', key: index, dialog: dialog(item.node) }"
                         :hide_title="message_continues(path, index)" />
-                    <span v-else-if="item.node.speaker && !message_continues(path, index)" class="attachment-speaker">{{ entry_plain_text(item.node.speaker) }}</span>
-                    <el-text v-if="item.node.location" class="message-location" type="info"><inline-text :text="item.node.location" /></el-text>
+                    <span v-else-if="item.node.speaker && !message_continues(path, index)" class="attachment-speaker"><InlineText :text="item.node.speaker" :source="[item.node,'speaker']" /></span>
+                    <el-text v-if="item.node.location" class="message-location" type="info"><inline-text :text="item.node.location" :source="[item.node, 'location']" /></el-text>
                     <div v-if="item.node.image?.url" class="round_icon_with_bg message-image">
                         <el-image :src="item.node.image.url" :preview-src-list="[item.node.image.url]" fit="contain"
                             loading="lazy" preview-teleported hide-on-click-modal :alt="$t('archive.image_alt', { index: index + 1 })" />
@@ -33,13 +33,16 @@ import type { TaskDialog } from '~/types/travel_log';
 import { message_thread_path, message_continues, select_message_reply } from '~~/shared/message_thread';
 import { entry_plain_text } from '~~/shared/archive_display';
 import { copy_dialog_text } from '~/utils/dialog_copy';
+import { inherit_field } from '~/utils/page_search';
 const props = defineProps<{ thread: MiscMessageThread }>();
 const { t } = useI18n();
 const selections = ref<Record<string, string>>({});
 const path = computed(() => message_thread_path(props.thread, selections.value));
 function dialog(node: MiscMessageNode): TaskDialog {
-    return { content: node.text, role: node.kind === 'option' || !node.speaker ? 'select' : 'npc',
-        ...(node.speaker ? { speaker: entry_plain_text(node.speaker) } : {}), next_dialogs: [] };
+    const view:TaskDialog = { content: node.text, role: node.kind === 'option' || !node.speaker ? 'select' : 'npc',
+        ...(node.speaker ? { speaker: node.speaker } : {}), next_dialogs: [] };
+    inherit_field(view,'content',node,'text');inherit_field(view,'speaker',node);
+    return view;
 }
 function select(key: string, options: MiscMessageNode[], value: number | undefined) {
     const option = value === undefined ? undefined : options[value - 1];
@@ -51,7 +54,12 @@ async function copy_path() {
         : item.selected ? [entry_plain_text(item.options.find(node => node.id === item.selected)!.text)] : []);
     await copy_dialog_text(lines.join('\n'), key => t(key));
 }
-watch(() => props.thread, () => { selections.value = {}; });
+watch(() => props.thread, () => {
+    // The same thread is returned again with search metadata; keep replies
+    // that are still reachable rather than resetting the conversation.
+    selections.value = Object.fromEntries(path.value.flatMap(item =>
+        item.kind === 'choices' && item.selected ? [[item.key, item.selected]] : []));
+});
 </script>
 
 <style scoped>

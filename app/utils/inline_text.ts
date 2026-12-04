@@ -4,7 +4,7 @@ import { parse_inline_links, type InlineLinkToken } from '@inteyvat-wiki/wiki-co
 import { isUploadPath } from '@inteyvat-wiki/wiki-contracts/upload';
 
 type ParsedNode = ReturnType<typeof parseDocument>['children'][number];
-export type InlineTextNode = string | { kind: 'link', token: InlineLinkToken }
+export type InlineTextNode = string | { kind: 'literal', text: string } | { kind: 'link', token: InlineLinkToken }
     | { kind: 'element', tag: string, attributes: Record<string, string>, children: InlineTextNode[] };
 
 const tags = new Set(['span', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'small', 'sub', 'sup',
@@ -46,7 +46,14 @@ export function parse_inline_text(text: string, links = true): InlineTextNode[] 
             typeof part === 'string' ? part : {kind: 'link', token: part});
         if (node.type !== 'tag' || blocked.has(node.name)) return [];
         const children = node.children.flatMap(child => convert(child, depth + 1, allowLinks && node.name !== 'a'));
-        if (!tags.has(node.name)) return children;
+        if (!tags.has(node.name)) {
+            // Preserve unrecognised source tags as inert VNode text, just like &lt;...&gt;.
+            const raw = text.slice(node.startIndex!, node.endIndex! + 1);
+            const open = /^<(?:[^>"']|"[^"]*"|'[^']*')*>/.exec(raw)?.[0];
+            const close = /<\/([^<>\s]+)\s*>$/.exec(raw);
+            return [...(open ? [{ kind:'literal' as const,text:open }] : []), ...children,
+                ...(close?.[1]?.toLowerCase() === node.name ? [{kind:'literal' as const,text:close[0]}] : [])];
+        }
         const attributes: Record<string, string> = {};
         const selected = (node.attribs.class || '').split(/\s+/).filter(name => classes.has(name));
         if (selected.length) attributes.class = selected.join(' ');
@@ -70,10 +77,10 @@ export function parse_inline_text(text: string, links = true): InlineTextNode[] 
         }
         return [{kind: 'element', tag: node.name, attributes, children}];
     }
-    return parseDocument(text, {decodeEntities: true}).children.flatMap(node => convert(node, 0));
+    return parseDocument(text, {decodeEntities: true, withStartIndices:true, withEndIndices:true}).children.flatMap(node => convert(node, 0));
 }
 
 export function render_inline_text(nodes: InlineTextNode[], link: (token: InlineLinkToken) => VNodeChild): VNodeChild[] {
-    return nodes.map(node => typeof node === 'string' ? node : node.kind === 'link' ? link(node.token)
+    return nodes.map(node => typeof node === 'string' ? node : node.kind === 'literal' ? node.text : node.kind === 'link' ? link(node.token)
         : h(node.tag, node.attributes, render_inline_text(node.children, link)));
 }

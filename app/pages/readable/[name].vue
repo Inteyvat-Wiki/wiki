@@ -4,16 +4,9 @@
 
 <script setup lang="ts">
 import { get_page_data } from '~/utils/page';
-import type { Readable } from '@inteyvat-wiki/wiki-contracts/readable';
 
-const readable = ref<Readable>();
+const id = String(useRoute().params.name);
+const { data: readable } = useSearchableContent(async () => (await get_page_data(id, get_readables, get_readable)).items[0]);
 
-onMounted(async () => {
-    const { items } = await get_page_data(useRoute().params.name as string, get_readables, get_readable);
-    readable.value = items[0];
-});
-
-useHead({
-    title: computed(() => readable.value?.name || $t('normal.loading')),
-});
+useEntryTitle(() => readable.value?.name);
 </script>

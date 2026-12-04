@@ -4,7 +4,7 @@
             <slot>{{ $t('map.location') }}</slot>
         </el-link>
     </NuxtLink>
-    <NuxtLink v-else-if="entry && info" :to="localePath(`${INLINE_LINK_CATEGORIES[entry.category].path}/${entry.id}`)" custom v-slot="{ href, navigate }">
+    <NuxtLink v-else-if="entry && info" :to="entryLink(`${INLINE_LINK_CATEGORIES[entry.category].path}/${entry.id}`, info.name)" custom v-slot="{ href, navigate }">
         <el-link :href="href ?? undefined" :underline="false" class="inline-link" @click="navigate">
             <img v-if="entry.style === 'icon' && info.icon" :src="info.icon" alt="" />
             <slot><InlineText :text="info.name" :links="false" /></slot>
@@ -19,6 +19,7 @@ import type { InlineLinkToken, InlineLinkInfo } from '@inteyvat-wiki/wiki-contra
 
 const props = defineProps<InlineLinkToken>();
 const localePath = useLocalePath();
+const entryLink = useEntryLink();
 const entry = computed(() => props.category === 'map' || props.category === 'map-place' ? null : props);
 const map_target = computed(() => props.category === 'map' ? map_location_path(props)
     : props.category === 'map-place' ? map_place_path(props.id) : null);

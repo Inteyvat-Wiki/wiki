@@ -3,7 +3,7 @@
         <el-radio-group v-model="model" class="dialog-choice-options">
             <el-radio v-for="option in options" :key="option.key" :value="option.key"
                 class="dialog-choice-option">
-                <InlineText class="dialog-choice-text" :text="option.dialog.content" />
+                <InlineText class="dialog-choice-text" :text="option.dialog.content" :source="[option.dialog, 'content']" />
                 <el-icon class="dialog-choice-check"><Check /></el-icon>
             </el-radio>
         </el-radio-group>

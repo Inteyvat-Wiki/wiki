@@ -1,6 +1,6 @@
 <template>
     <template v-for="(text, index) in story" :key="index">
-        <normal-text :text="text" :border="true" />
+        <normal-text :text="text" :source="[story,index]" :border="true" />
         <hr v-if="index < story.length - 1" class="content-separator" />
     </template>
 </template>

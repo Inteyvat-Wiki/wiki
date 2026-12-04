@@ -3,7 +3,7 @@
         <el-image v-if="selected" :key="selected.url" :src="selected.url" :alt="image_label(selected_index)"
             :preview-src-list="image_urls" :initial-index="selected_index" :title="$t('archive.image_zoom')"
             preview-teleported hide-on-click-modal fit="contain" class="gallery-main" :style="image_style" @load="image_loaded">
-            <template #placeholder><el-text type="info">{{ $t('normal.loading') }}</el-text></template>
+            <template #placeholder><el-text type="info">{{ $t('common.loading') }}</el-text></template>
             <template #error><el-text type="info">{{ $t('archive.image_failed') }}</el-text></template>
         </el-image>
         <el-text v-if="images.length > 1 && selected_label" class="gallery-label">{{ selected_label }}</el-text>

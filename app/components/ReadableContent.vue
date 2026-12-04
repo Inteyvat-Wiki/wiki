@@ -3,10 +3,10 @@
         <el-main>
             <el-card>
                 <template #header>
-                    <title-with-icon :title="readable.name" />
+                    <title-with-icon :title="readable.name" :source="[readable, 'name']" />
                 </template>
                 <template v-for="(content, index) in readable.content" :key="index">
-                    <normal-text :text="content" :border="true" />
+                    <normal-text :text="content" :source="[readable.content,index]" :border="true" />
                     <hr v-if="index < readable.content.length - 1" class="content-separator" />
                 </template>
             </el-card>

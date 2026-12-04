@@ -3,6 +3,7 @@ import { read_page_data } from '~/utils/page';
 import { with_consistent_content, type ContentReadScope } from './content_snapshot';
 import { merge_entry_page, resolve_page_relations } from '~~/shared/entry_page';
 import { createError } from 'h3';
+import { inherit_field } from './page_search';
 
 export async function get_entry_page<P extends PageDataTrait & { source_id?: string },
     T extends Parameters<typeof merge_entry_page>[1][number] & { type: string }>(
@@ -26,6 +27,21 @@ export async function get_entry_page<P extends PageDataTrait & { source_id?: str
         }
         const result = await read_page_data(page.id, async () => pages, async key => loaded.get(key) || get_item(key, scope), scope);
         const merged = merge_entry_page(result.page, result.items);
-        return category ? resolve_page_relations(merged, pages, category) : merged;
+        const view = category ? resolve_page_relations(merged, pages, category) : merged;
+        const grouped = !!result.page.group && result.items.length > 1;
+        inherit_field(view,'name',grouped ? result.page : result.items[0]!);
+        if (!grouped) inherit_field(view,'description',result.items[0]!);
+        else {
+            let offset=0;
+            for (const member of result.items) {
+                const section=view.sections[offset];
+                if (section) {
+                    inherit_field(section,'text',member,'description');
+                    if(section.title===member.name) inherit_field(section,'title',member,'name');
+                }
+                offset+=1+member.sections.length;
+            }
+        }
+        return view;
     });
 }

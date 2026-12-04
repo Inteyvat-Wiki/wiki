@@ -9,16 +9,34 @@ import type { InlineLinkCategory, InlineLinkInfo } from '@inteyvat-wiki/wiki-con
 import { DATA_RELEASE_HEADER } from '~~/shared/data_release';
 import { observe_content_release, type ContentReadScope } from './content_snapshot';
 
+import { route_session, search_error_key, type SearchSession } from './page_search';
+import { search_traveller, type Traveller } from '~~/shared/settings';
+import type { SearchKind, SearchResponse } from '~~/shared/search';
+
+function search_context(category: string, scope?: ContentReadScope): SearchSession | undefined {
+    if (typeof window === 'undefined') return;
+    const router = useNuxtApp().$router;
+    const session = route_session(router, router.currentRoute.value);
+    if (scope) {
+        if (!captures.has(scope)) captures.set(scope,session);
+        const captured = captures.get(scope);
+        return captured?.category === category ? captured : undefined;
+    }
+    return session?.category === category ? session : undefined;
+}
+const captures = new WeakMap<ContentReadScope, SearchSession | undefined>();
 const api = $fetch.create({
     async onRequest({ options }) {
-        const locale = useNuxtApp().$i18n.locale;
+        const nuxt = useNuxtApp();
+        const locale = nuxt.$i18n.locale;
         const lang = isLocaleCode(locale.value) ? locale.value : DEFAULT_LOCALE;
         const settings = await get_settings_value();
 
         options.query = {
             ...options.query,
             lang,
-            settings: JSON.stringify(settings),
+            settings: JSON.stringify(options.query?.q || options.query?.traveller ? {...settings, traveller:search_traveller(
+                options.query.traveller ?? nuxt.$router.currentRoute.value.query.traveller,settings.traveller)} : settings),
         }
     }
 })
@@ -26,24 +44,60 @@ const api = $fetch.create({
 
 // Transport annotations describe the same-origin server contract, NOT JSON validation.
 // Export trust checks live on the server; nested response validation is not provided here.
+// A failed search overlay must not prevent reading the underlying detail.
+async function read_searchable<T>(search:SearchSession|undefined, kind:SearchKind, id:string,
+    read:(query?:{q?:string;regex?:string;traveller:Traveller})=>Promise<T>,
+    scope?:ContentReadScope) {
+    if (!search) return read();
+    const {term:q,regex,traveller}=search;
+    const finish=search.begin_read(kind,id);
+    try {
+        const value=await read({q,regex:regex?'1':undefined,traveller});
+        finish(value);
+        return value;
+    } catch (error) {
+        if (scope?.changed) { finish(undefined); throw error; } // retry the entire snapshot
+        finish(undefined,search_error_key(error,regex));
+        return read({traveller}); // same display settings; no q, regex or synthetic hits
+    }
+}
+
 export async function get_content_item<C extends ContentCategory>(category: C, id: string, scope?: ContentReadScope): Promise<DisplayResponse<C>> {
-    return api<DisplayResponse<C>>(content_item_path(category, id), {
+    const search = search_context(category,scope);
+    return read_searchable(search,'item',id, query=>api<DisplayResponse<C>>(content_item_path(category, id), {
+        query,
         retry: scope ? 0 : undefined,
-        onResponse: scope ? ({ response }) => observe_content_release(scope, response.headers.get(DATA_RELEASE_HEADER)) : undefined,
-    });
+        onResponse: scope ? ({ response }) => {
+            // Rejections can precede the release header. Validate the plain
+            // retry in this same scope, without masking the original 400/422.
+            if (!query?.q || (response.status!==400 && response.status!==422))
+                observe_content_release(scope, response.headers.get(DATA_RELEASE_HEADER));
+        } : undefined,
+    }),scope);
 }
 
 export async function get_content_pages<C extends ContentCategory>(category: C, scope?: ContentReadScope): Promise<ContentPages<C>> {
-    return api<ContentPages<C>>(CONTENT_ROUTES[category].pages, {
+    const search = search_context(category,scope);
+    const value = await api<ContentPages<C>>(CONTENT_ROUTES[category].pages, {
+        query: search && {traveller:search.traveller},
         retry: scope ? 0 : undefined,
         onResponse: scope ? ({ response }) => observe_content_release(scope, response.headers.get(DATA_RELEASE_HEADER)) : undefined,
     });
+    if (search) {
+        const row = value.find(row=>row.id===search.pageId);
+        if (row) search.set_members([...row.items,...row.related_items]);
+    }
+    return value;
+}
+
+export function search_site(q: string, offset: number, signal: AbortSignal, traveller: Traveller, regex=false, view?: 'differences') {
+    return api<SearchResponse>('/api/search',{query:{q,offset,traveller,view,regex:regex?'1':undefined},signal,retry:0});
 }
 
 export async function get_map_record(id: string) {
     if (!id) return undefined;
-    const page = await api<MapCataloguePage>('/api/map/catalogue', { query: { id } });
-    return page.items[0];
+    const search = search_context('map');
+    return read_searchable(search,'record',id, async query=>(await api<MapCataloguePage>('/api/map/catalogue', {query:{id,...query}})).items[0]);
 }
 
 export async function get_map_scene_index(): Promise<MapSceneIndex> {
@@ -53,7 +107,8 @@ export async function get_map_task_dependencies(): Promise<MapTaskDependencies> 
     return api<MapTaskDependencies>('/api/map/task_dependencies');
 }
 export async function get_map_scene(id: string): Promise<MapScene> {
-    return api<MapScene>(`/api/map/scenes/${encodeURIComponent(id)}`);
+    const search = search_context('map');
+    return read_searchable(search,'scene',id, query=>api<MapScene>(`/api/map/scenes/${encodeURIComponent(id)}`, {query}));
 }
 
 export async function get_misc_pages(scope?: ContentReadScope): Promise<ContentPages<'misc'>> {

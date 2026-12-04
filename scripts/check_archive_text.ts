@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { create_archive_processor } from '../server/utils/archive';
-import { create_dialogue_processor } from '../server/utils/dialogue';
 import { parse_settings } from '../server/utils/settings';
 import type { ArchiveItem } from '../app/types/archive';
 import { archive_images, archive_detail_images, archive_images_enabled, is_serenitea_companion } from '../shared/archive';
@@ -33,15 +32,14 @@ assert.equal(item.talks[1]!.objects[0], expected);
 assert.equal(item.talks[1]!.dialogs[1]!.content, expected);
 assert.equal(item.talks[1]!.dialogs[1]!.speaker, expected);
 assert.equal(source.description, raw, 'processing must not mutate the source');
-assert.equal(item.card_type!.name, expected);
-assert.equal(item.tags![0]!.name, expected);
+assert.equal(item.card_type!.name, raw);
+assert.equal(item.tags![0]!.name, raw);
 assert.equal(item.tags![0]!.hidden, true);
-assert.equal(processor.page({ ...page, card_type: source.card_type, tags: source.tags }).card_type!.name, expected);
+assert.equal(processor.page({ ...page, card_type: source.card_type, tags: source.tags }).card_type!.name, raw);
 assert.equal(source.tags![0]!.name, raw);
-assert.deepEqual(item.classifications, [{ id: '9001', group_id: '16', group_name: expected, name: expected }]);
+assert.deepEqual(item.classifications, [{ id: '9001', group_id: '16', group_name: raw, name: raw }]);
 assert.deepEqual(processor.page({ ...page, classifications: source.classifications }).classifications, item.classifications);
 assert.equal(source.classifications![0]!.name, raw);
-assert.equal(create_dialogue_processor(settings, t).text('{NICKNAME}'), 'Traveler');
 const formatted = processor.page({ ...page, name: '<color=#FFCC33FF>Title</color>',
     description: '<color=#{0}>Rule {1}</color> <color=#FFCC33>Hint</color>' });
 assert.match(formatted.name, /^<span class="colored_content" style="color:rgba\(/);

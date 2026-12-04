@@ -4,7 +4,7 @@
             <el-alert v-if="failed" :title="$t('archive.load_failed')" type="error" :closable="false" />
             <template v-if="item">
                 <el-page-header @back="navigateTo(localePath(`/${category}`))">
-                    <template #content><inline-text :text="item.name || $t('archive.unnamed')" /></template>
+                    <template #content><inline-text :text="title_source" :source="[item,'name']" /></template>
                     <template #extra><el-button :icon="ElIconDocumentCopy" @click="copy_all">{{ $t('archive.copy_all') }}</el-button></template>
                 </el-page-header>
                 <entry-media-layout class="archive-section" :images="images" :size="gallery_size(category, item.type)">
@@ -17,19 +17,19 @@
                                             <el-image :src="title_image.url" :preview-src-list="[title_image.url]" alt="" fit="cover"
                                                 preview-teleported hide-on-click-modal @error="title_image_failed = true" />
                                         </div>
-                                        <inline-text class="archive-title" :text="item.name || $t('archive.unnamed')" />
+                                        <inline-text class="archive-title" :text="title_source" :source="[item,'name']" />
                                     </div>
                                 </template>
-                                <el-descriptions-item :label="$t('archive.type')" :min-width="'100px'">{{ $t(`archive.types.${item.type}`) }}</el-descriptions-item>
+                                <el-descriptions-item :label="$t('common.type')" :min-width="'100px'">{{ $t(`archive.types.${item.type}`) }}</el-descriptions-item>
                                 <el-descriptions-item v-if="category === 'tcg' && item.card_type" :label="$t('archive.card_type')" :min-width="'100px'">
-                                    <inline-text :text="item.card_type.name" />
+                                    <inline-text :text="item.card_type.name" :source="[item.card_type, 'name']" />
                                 </el-descriptions-item>
                                 <el-descriptions-item v-if="category === 'tcg' && visible_tags.length" :label="$t('archive.card_tags')" :min-width="'100px'">
-                                    <el-space wrap class="relation-tags"><el-tag v-for="tag in visible_tags" :key="tag.id" effect="plain"><inline-text :text="tag.name" /></el-tag></el-space>
+                                    <el-space wrap class="relation-tags"><el-tag v-for="tag in visible_tags" :key="tag.id" effect="plain"><inline-text :text="tag.name" :source="[tag, 'name']" /></el-tag></el-space>
                                 </el-descriptions-item>
                                 <el-descriptions-item v-for="(section, index) in content.fields" :key="index" :min-width="'100px'">
-                                    <template #label><inline-text v-if="section.title" :text="section.title" /><span v-else>{{ section_label(section.kind) }}</span></template>
-                                    <inline-text :text="section.text" />
+                                    <template #label><inline-text v-if="section.title" :text="section.title" :source="[section, 'title']" /><span v-else>{{ section_label(section.kind) }}</span></template>
+                                    <inline-text :text="section.text" :source="[section,'text']" />
                                 </el-descriptions-item>
                                 <el-descriptions-item v-for="(relations, role) in relation_groups" :key="`relation:${role}`" :label="relation_label(String(role))" :min-width="'100px'">
                                     <el-space wrap class="relation-links">
@@ -50,10 +50,11 @@
 </template>
 
 <script setup lang="ts">
-import type { ArchiveCategory, ArchiveItem, ArchiveRelation } from '~/types/archive';
+import type { ArchiveCategory, ArchiveRelation } from '~/types/archive';
 import { archive_detail_images, archive_title_image } from '~~/shared/archive';
 import { inline_link_text } from '@inteyvat-wiki/wiki-contracts/inline_link';
-import { entry_plain_text, entry_detail_content } from '~~/shared/archive_display';
+import { entry_plain_text } from '~~/shared/archive_display';
+import { entry_search_content } from '~/utils/entry_search_content';
 import { entry_copy_text } from '~~/shared/entry_copy';
 import { archive_sorted_tags } from '~~/shared/archive_tags';
 import { copy_dialog_text, format_dialog } from '~/utils/dialog_copy';
@@ -63,13 +64,15 @@ import { gallery_size } from '~~/shared/gallery_layout';
 const props = defineProps<{ category: ArchiveCategory }>();
 const { t, te } = useI18n();
 const localePath = useLocalePath(), route = useRoute();
-const item = ref<ArchiveItem>();
-const loading = ref(true), failed = ref(false);
+const id = String(route.params.name);
+const { data: item, loading, failed } = useSearchableContent(() =>
+    get_entry_page(id, scope => get_archive_pages(props.category, scope), (key, scope) => get_archive_item(props.category, key, scope), props.category),
+    { handleError: true });
 const images = computed(() => archive_detail_images(props.category, item.value?.type || '', item.value?.images || []));
 const title_image = computed(() => archive_title_image(props.category, item.value?.type || '', item.value?.images || []));
 const title_image_failed = ref(false);
 watch(() => title_image.value?.url, () => { title_image_failed.value = false; });
-const content = computed(() => item.value ? entry_detail_content(item.value) : { fields: [], blocks: [] });
+const content = computed(() => item.value ? entry_search_content(item.value) : { fields: [], blocks: [] });
 const visible_tags = computed(() => archive_sorted_tags(item.value?.tags || []));
 const relation_groups = computed(() => {
     const groups: Record<string, ArchiveRelation[]> = Object.create(null);
@@ -78,7 +81,7 @@ const relation_groups = computed(() => {
 });
 function section_label(kind?: string) {
     const key = `archive.sections.${kind}`;
-    return kind && te(key) ? t(key) : t('archive.description');
+    return kind && te(key) ? t(key) : t('common.description');
 }
 function relation_label(role: string) {
     const key = `archive.roles.${role}`;
@@ -95,12 +98,8 @@ async function copy_all() {
     });
     await copy_dialog_text(text, key => $t(key));
 }
-onMounted(async () => {
-    try { item.value = await get_entry_page(String(route.params.name), scope => get_archive_pages(props.category, scope), (id, scope) => get_archive_item(props.category, id, scope), props.category); }
-    catch { failed.value = true; }
-    finally { loading.value = false; }
-});
-useHead({ title: computed(() => entry_plain_text(item.value?.name || '') || $t(`menu.${props.category}`)) });
+const title_source = computed(() => !item.value ? '' : entry_plain_text(item.value.name) ? item.value.name : t('archive.unnamed'));
+useEntryTitle(() => title_source.value);
 </script>
 
 <style scoped>

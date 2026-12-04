@@ -22,7 +22,7 @@ export async function copy_dialog_text(text: string, t: (key: string) => string)
     }
     try {
         await navigator.clipboard.writeText(text);
-        ElMessage({ message: t('normal.copied'), type: 'success', plain: true });
+        ElMessage({ message: t('common.copied'), type: 'success', plain: true });
     } catch {
         ElMessage({ message: t('travel-log.copy_failed'), type: 'error', plain: true });
     }

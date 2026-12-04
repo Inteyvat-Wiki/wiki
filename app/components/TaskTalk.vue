@@ -7,7 +7,12 @@
                     <el-tag type="success" effect="plain">{{ $t(is_bubble ? 'travel-log.speech_bubble' : 'travel-log.narration') }}</el-tag>
                     <el-text type="info" size="small">{{ narration_context }}</el-text>
                 </span>
-                <span v-else class="talk-title-text"><inline-text :text="talk_title" /></span>
+                <span v-else class="talk-title-text">
+                    <template v-if="'objects' in talk && talk.objects.length"><template v-for="(name,index) in talk.objects" :key="index">
+                        <template v-if="index"> / </template><InlineText :text="name" :source="[talk.objects,index]" />
+                    </template></template>
+                    <template v-else>{{ $t('travel-log.dialog') }}</template>
+                </span>
             </button>
             <el-popover v-if="trigger_points.length" trigger="click" placement="bottom-end"
                 role="dialog" :aria-label="$t('travel-log.trigger_locations')"
@@ -18,7 +23,7 @@
                 <ol class="trigger-points" :aria-label="$t('travel-log.trigger_locations')">
                     <li v-for="(point, index) in trigger_points" :key="index">
                         {{ $t('travel-log.trigger_scene_position', { scene: point.scene_id, position: point.position.join(', ') }) }}
-                        <InlineText v-if="point.map_link" :text="point.map_link" />
+                        <InlineText v-if="point.map_link" :text="point.map_link" :source="[point, 'map_link']" />
                     </li>
                 </ol>
             </el-popover>
@@ -30,7 +35,7 @@
                 <talk-dialogs ref="dialogs" :talk="dialog_talk" :mode="mode" :condition_values="condition_values"
                     :talks="talks" :talk_key="talk_key"
                     :current_step="current_step" :step_keys="step_keys"
-                    :segment="dialog_segment" :input_values="input_values"
+                    :segment="dialog_segment" :input_values="input_values" :controlled_selections="controlled_selections"
                     :hide_initial_choice="segment?.selector_type === 'successor' && segment.candidate_keys.length > 1"
                     @initial_conditions="$emit('initial_conditions', $event)"
                     @select="(key, value) => $emit('select', key, value)"
@@ -57,6 +62,7 @@ const props = defineProps<{
     current_step: number,
     step_keys: number[],
     segment?: TaskFlowSegment,
+    controlled_selections?: import('~/utils/task_flow').TaskFlowSelections,
     input_values?: TaskConditionValues,
 }>();
 defineEmits<{
@@ -71,8 +77,7 @@ const trigger_points = computed(() => 'trigger_points' in props.talk ? props.tal
 const dialogs = ref<InstanceType<typeof TalkDialogs>>();
 const is_bubble = computed(() => 'type' in props.talk && props.talk.type === 'speech_bubble');
 const is_subtitle = computed(() => 'type' in props.talk);
-const talk_title = computed(() =>
-    'objects' in props.talk ? props.talk.objects.join(' / ') || $t('travel-log.dialog') : '');
+
 const narration_context = computed(() => {
     if (!('event' in props.talk)) return '';
     const event = $t(`travel-log.narration_event.${props.talk.event}`);
@@ -99,7 +104,7 @@ async function copy_dialog() {
     await copy_dialog_text(get_dialog_text(), key => $t(key));
 }
 
-defineExpose({ get_dialog_text });
+defineExpose({ get_dialog_text, expanded, set_expanded(value:boolean){ expanded.value=value; } });
 </script>
 
 <style scoped>

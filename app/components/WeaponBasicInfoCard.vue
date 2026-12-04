@@ -1,7 +1,7 @@
 <template>
     <el-descriptions border :column="1">
         <template #title>
-            <title-with-icon :title="weapon.name" :icon="weapon.icon" />
+            <title-with-icon :title="weapon.name" :source="[weapon, 'name']" :icon="weapon.icon" />
         </template>
         <el-descriptions-item :label="$t('weapon.type')" :min-width="'100px'">
             {{ $t(`common.${weapon.type}`) }}
@@ -11,8 +11,8 @@
                 <StarFilled />
             </el-icon>
         </el-descriptions-item>
-        <el-descriptions-item :label="$t('weapon.description')" :min-width="'100px'">
-            <div><InlineText :text="weapon.description" /></div>
+        <el-descriptions-item :label="$t('common.description')" :min-width="'100px'">
+            <div><InlineText :text="weapon.description" :source="[weapon, 'description']" /></div>
         </el-descriptions-item>
     </el-descriptions>
     <el-form v-if="stages.length" inline style="margin-top: 15px; text-align: center;">
@@ -31,7 +31,8 @@
         <el-descriptions-item :label="$t('weapon.base')">
             {{ weapon.stats.base[ascension]?.[level] }}
         </el-descriptions-item>
-        <el-descriptions-item :label="weapon.stats.substats_name ?? ''">
+        <el-descriptions-item>
+            <template #label><InlineText :text="weapon.stats.substats_name ?? ''" :source="[weapon.stats,'substats_name']" /></template>
             {{ weapon.stats.substats?.[ascension]?.[level] }}
         </el-descriptions-item>
     </el-descriptions>

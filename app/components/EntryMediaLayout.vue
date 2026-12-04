@@ -14,12 +14,13 @@ watch(() => `${props.size.width}:${props.images.map(image => image.url).join('\n
 </script>
 
 <style scoped>
-.entry-media-layout { display: grid; gap: 20px; align-items: start; min-width: 0; }
-.entry-media-layout.with-gallery { grid-template-columns: minmax(0, 1fr) min(45%, var(--gallery-width)); }
+.entry-media-layout { --gallery-outer-width: calc(var(--gallery-width) + 2 * var(--card-extra-inset));
+    display: grid; gap: 20px; align-items: start; min-width: 0; }
+.entry-media-layout.with-gallery { grid-template-columns: minmax(0, 1fr) min(45%, var(--gallery-outer-width)); }
 .entry-media-main { min-width: 0; }
 .archive-gallery { position: sticky; top: 20px; min-width: 0; width: 100%; box-sizing: border-box; }
 @media (max-width: 1199px) {
     .entry-media-layout.with-gallery { grid-template-columns: minmax(0, 1fr); }
-    .archive-gallery { position: static; grid-row: 1; width: min(100%, var(--gallery-width)); justify-self: center; }
+    .archive-gallery { position: static; grid-row: 1; width: min(100%, var(--gallery-outer-width)); justify-self: center; }
 }
 </style>

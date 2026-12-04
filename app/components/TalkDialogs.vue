@@ -25,6 +25,7 @@ const props = defineProps<{
     step_keys: number[],
     segment?: TaskFlowSegment,
     input_values?: TaskConditionValues,
+    controlled_selections?: TaskFlowSelections,
     hide_initial_choice?: boolean,
 }>();
 const emit = defineEmits<{
@@ -42,7 +43,7 @@ const local_flow = computed(() => build_task_flow({
     current_step: props.current_step,
     step_keys: props.step_keys,
     state: { values: { ...props.condition_values }, assigned: new Set(), completed: new Set() },
-    selections: selections.value,
+    selections: props.controlled_selections ?? selections.value,
     input_values: active_input_values.value,
 }));
 const segments = computed(() => props.segment ? [props.segment] : local_flow.value.segments);
@@ -50,12 +51,12 @@ watch(() => props.segment ? [] : local_flow.value.initial_conditions,
     conditions => { if (!props.segment) emit('initial_conditions', conditions); }, { immediate: true });
 
 function select(key: string, value: number) {
-    if (props.segment) emit('select', key, value);
+    if (props.segment || props.controlled_selections) emit('select', key, value);
     else selections.value = { ...selections.value, [key]: value };
 }
 
 function update_input_values(value: TaskConditionValues) {
-    if (props.segment) emit('update:input_values', value);
+    if (props.segment || props.input_values) emit('update:input_values', value);
     else local_input_values.value = value;
 }
 
