@@ -102,15 +102,27 @@ try {
     respond = () => ({ body: [page('amber')] });
     await assert.rejects(get_page_data('amber', exports.getCharacters, exports.getCharacter), /invalid content release/);
 
+    for (const [status, read] of [[503, s => exports.getCharacters(s)], [404, s => exports.getCharacter('missing', s)]]) {
+        respond = () => ({ status, body: { message: 'upstream HTTP error' } });
+        const scope = { changed: false };
+        await assert.rejects(read(scope), e => e.statusCode === status);
+        assert.equal(scope.changed, false);
+    }
+
     // Entry aliases and grouped records must share the same outer transaction.
     lists = 0;
-    const entry = name => ({ name, type: 'hall', description: name, sections: [], images: [], relations: [],
-        source: { table: 'Hall', id: '1', hashes: [] } });
+    const entry = name => ({ id: 'hall', name, type: 'hall', description: name, sections: [], images: [], relations: [] });
     respond = path => path === '/api/misc'
         ? { release: ++lists === 1 ? A : B, body: [{ ...page('hall'), source_id: 'hall-1' }] }
         : { release: B, body: entry('new hall') };
-    assert.equal((await get_entry_page('old-alias', exports.get_misc_pages, exports.get_misc_item, 'misc')).name, 'new hall');
+    const aliased = await get_entry_page('old-alias', exports.get_misc_pages, exports.get_misc_item, 'misc');
+    assert.equal(aliased.name, 'new hall');
+    assert.equal(aliased.id, 'hall');
     assert.equal(lists, 2);
+    respond = route => route === '/api/misc'
+        ? { release: B, body: [{ ...page('hall'), name: '', source_id: 'hall-1' }] }
+        : { release: B, body: entry('') };
+    assert.equal((await get_entry_page('hall', exports.get_misc_pages, exports.get_misc_item, 'misc')).directory_source_id, 'hall-1');
 
     // Independent concurrent scopes may legitimately read different releases.
     const values = await Promise.all([A, B].map(marker => snapshot.with_consistent_content(async read => {

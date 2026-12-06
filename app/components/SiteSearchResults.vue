@@ -35,7 +35,7 @@
     </section>
 </template>
 <script setup lang="ts">
-import type { SearchResponse } from '~~/shared/search';
+import type { SearchResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import { active_search_traveller, init_settings } from '~/utils/settings';
 import { search_error_key } from '~/utils/page_search';
 const props=defineProps<{q:string;offset:number;regex:boolean}>();

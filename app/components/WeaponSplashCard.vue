@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Weapon } from '~/types/weapon';
+import type { WeaponDisplayResponse as Weapon } from '@inteyvat-wiki/wiki-contracts/api';
 
 const props = defineProps<{
     weapon: Weapon;

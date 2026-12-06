@@ -14,7 +14,8 @@
 </template>
 
 <script setup lang="ts">
-import { OUTFIT_TYPES, type OutfitPage } from '@inteyvat-wiki/wiki-contracts/outfit';
+import type { OutfitPage } from '@inteyvat-wiki/wiki-contracts/api';
+import { OUTFIT_TYPES } from '@inteyvat-wiki/wiki-contracts/outfit';
 import { filter_outfit_pages, outfit_selected_type, OUTFIT_LIST_LAYOUT } from '~~/shared/outfit';
 
 const route = useRoute();

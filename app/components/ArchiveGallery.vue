@@ -20,15 +20,14 @@
 </template>
 
 <script setup lang="ts">
-import type { ArchiveImage } from '~/types/archive';
-import { archive_images } from '~~/shared/archive';
+import type { ArchiveImage } from '@inteyvat-wiki/wiki-contracts/archive';
 import { gallery_size, gallery_panel_width, gallery_image_style, type GallerySize, type ImageDimensions } from '~~/shared/gallery_layout';
 
-const props = defineProps<{ images: ArchiveImage[]; imageLabel?: (image: ArchiveImage, index: number) => string; size?: GallerySize }>();
+const props = defineProps<{ images: (ArchiveImage & { url: string })[]; imageLabel?: (image: ArchiveImage, index: number) => string; size?: GallerySize }>();
 const emit = defineEmits<{ width: [value: number] }>();
 const size = computed(() => props.size || gallery_size('', ''));
 const dimensions = ref<Record<string, ImageDimensions>>({});
-const images = computed(() => archive_images(props.images));
+const images = toRef(props, 'images');
 const image_urls = computed(() => images.value.map(image => image.url));
 const selected_index = ref(0);
 const selected = computed(() => images.value[selected_index.value]);

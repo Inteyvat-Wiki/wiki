@@ -1,23 +1,23 @@
 import { computed, shallowReactive, shallowRef, toRaw } from 'vue';
 import { field_position, ordered_hits, response_fields } from '~~/shared/search_order';
-import { INLINE_LINK_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/inline_link';
-import type { HitPath, SearchKind } from '~~/shared/search';
+import { ENTRY_PAGE_ROUTES, MAP_PAGE_PATH } from '~~/shared/page_routes';
+import { CONTENT_CATEGORIES, type FieldMatch, type HitPath, type SearchKind } from '@inteyvat-wiki/wiki-contracts/api';
 
 import { page_term, type Range } from './search_highlight';
 import { fragment_ordinal, ordinal } from './search_fragment';
 import { active_search_traveller } from './settings';
 import { utf16_ranges } from '~~/shared/search_ranges';
-import type { FieldMatch } from '~~/shared/search';
 
 type SearchRoute = { path:string; query:Record<string,unknown> };
-const routes = Object.values(INLINE_LINK_CATEGORIES);
 export function entry_route(route: SearchRoute) {
     const path=route.path.replace(/^\/en(?=\/|$)/,'').replace(/\/$/,'');
-    if (path==='/map') return {category:'map',id:''};
-    for (const {folder,path:prefix} of routes) if(path.startsWith(prefix+'/')) {
+    if (path===MAP_PAGE_PATH) return {category:'map' as const,id:''};
+    for (const category of CONTENT_CATEGORIES) {
+        const prefix = ENTRY_PAGE_ROUTES[category];
+        if (!path.startsWith(prefix+'/')) continue;
         const id=path.slice(prefix.length+1);
         if (id && !id.includes('/')) {
-            try { return {category:folder,id:decodeURIComponent(id)}; } catch { return; }
+            try { return {category,id:decodeURIComponent(id)}; } catch { return; }
         }
     }
 }
@@ -90,9 +90,9 @@ export function make_session(term:string, category:string, pageId:string, travel
         const key=kind==='item'?id:kind, ticket={pending:true,error:''};
         reads.set(key,ticket);
         for (const [k,doc] of docs) if(doc.kind===kind && (kind!=='item' || doc.id===id)) docs.delete(k);
-        return (value:unknown, failure='')=>{
+        return (value:unknown, failure='', objectId=id)=>{
             if(reads.get(key)!==ticket)return;
-            if(!failure)accept(kind,id,value);
+            if(!failure)accept(kind,objectId,value);
             reads.set(key,{pending:false,error:failure});
         };
     }

@@ -24,7 +24,8 @@
                                 <el-descriptions-item v-for="(relations, role) in relation_groups" :key="`relation:${role}`" :label="relation_label(String(role))" :min-width="'100px'">
                                     <el-space wrap class="relation-links">
                                         <template v-for="(relation, index) in relations" :key="index">
-                                            <inline-text :text="(misc_relation_path(relation) && inline_link_text(relation.category, relation.id, 'icon')) || relation.name || relation.id" />
+                                            <EntryNameLink :category="relation.category" :id="misc_relation_path(relation) ? relation.id : null"
+                                                :label="relation.name" :fallback="relation.id" :source="[relation, 'name']" />
                                         </template>
                                     </el-space>
                                 </el-descriptions-item>
@@ -45,12 +46,11 @@
 </template>
 
 <script setup lang="ts">
-import type { MiscRelation, MiscImage } from '~/types/misc';
+import type { MiscRelation, MiscImage } from '@inteyvat-wiki/wiki-contracts/misc';
 import { display_images, entry_plain_text } from '~~/shared/archive_display';
 import { entry_search_content } from '~/utils/entry_search_content';
 import { misc_copy_text, misc_relation_path, misc_image_label_key, misc_relation_label_key, misc_section_label_key, misc_placeholder_name, is_misc_collection_member } from '~/utils/misc';
 import { copy_dialog_text } from '~/utils/dialog_copy';
-import { inline_link_text } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import { get_entry_page } from '~/utils/entry_page';
 import { gallery_size } from '~~/shared/gallery_layout';
 
@@ -60,7 +60,7 @@ const id = String(route.params.name);
 const { data: item, loading, failed } = useSearchableContent(() =>
     get_entry_page(id, get_misc_pages, get_misc_item, 'misc'), { handleError: true });
 const has_name = computed(() => !!entry_plain_text(item.value?.name || ''));
-const fallback_name = computed(() => item.value ? misc_placeholder_name(t(`misc.types.${item.value.type}`), `${item.value.type}-${item.value.source.id}`) : '');
+const fallback_name = computed(() => item.value ? misc_placeholder_name(t(`misc.types.${item.value.type}`), item.value.directory_source_id || item.value.id) : '');
 const images = computed(() => display_images((item.value?.images || []).filter(image =>
     item.value?.type !== 'graeae_message' && (item.value?.type !== 'loading_tip' || image.kind !== 'loading_background'))));
 const content = computed(() => item.value ? entry_search_content(item.value) : { fields: [], blocks: [] });

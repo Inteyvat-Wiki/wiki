@@ -1,9 +1,15 @@
 import { createError } from 'h3';
-import { is_data_release } from '~~/shared/data_release';
+import { DATA_RELEASE_HEADER, is_data_release } from '~~/shared/data_release';
 
 export interface ContentReadScope {
     release?: string;
     changed: boolean;
+}
+
+// Proxy and validation errors need not have a release. Never mask their HTTP status.
+export function observe_content_response(scope: ContentReadScope, response: Response): void {
+    const marker = response.headers.get(DATA_RELEASE_HEADER);
+    if (response.ok || is_data_release(marker)) observe_content_release(scope, marker);
 }
 
 export function observe_content_release(scope: ContentReadScope, release: string | null): void {

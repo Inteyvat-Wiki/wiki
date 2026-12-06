@@ -1,6 +1,6 @@
-import type { Task, TaskCondition, TaskStep } from '../types/travel_log';
+import type { Task, TaskCondition, TaskStep } from '@inteyvat-wiki/wiki-contracts/task';
 import { build_task_flow, get_linked_talks, type TaskFlow, type TaskFlowState, type TaskFlowSelections } from './task_flow';
-import { create_number_intervals, evaluate_task_conditions, type TaskConditionValues } from './task_condition';
+import { condition_input_key, create_number_intervals, evaluate_task_conditions, missing_step_state, type TaskConditionValues } from './task_condition';
 import { get_step_bubbles, get_step_narrations } from './task_narration';
 
 type Path = readonly (string | number)[];
@@ -97,11 +97,12 @@ export function find_task_hit(task:Task,path:Path,base:SearchState,budget=260):R
             if(!allowConditions)return;
             const values=lane==='values'?s.values:root===undefined?s.inputs:s.extras[root]?.inputs || {};
             for(const c of rows){
-                if(c.type==='step'&&!c.task)continue;
+                if(c.type==='step'&&!c.task&&!missing_step_state(c))continue;
+                const key=condition_input_key(c);
                 const vals=c.type==='number'?create_number_intervals(rows.filter((x):x is Extract<TaskCondition,{type:'number'}>=>x.type==='number'&&x.id===c.id)).map(x=>x.sample)
-                    :c.type==='step'? ['unstarted','ongoing','finished','failed'] as const:[true,false];
-                for(const value of vals) if(value!==(values[c.id]??(c.type==='step'?'finished':c.type==='boolean'?false:0)))
-                    offer({lane,key:c.id,label:c.title||c.id,value,root},rank);
+                    :c.type==='step'&&!missing_step_state(c)? ['unstarted','ongoing','finished','failed'] as const:[true,false];
+                for(const value of vals) if(value!==(values[key]??(missing_step_state(c)?undefined:c.type==='step'?'finished':c.type==='boolean'?false:0)))
+                    offer({lane,key,label:c.title||c.id,value,root},rank);
             }
         }
         const flows=new Map<number,TaskFlow>();
@@ -151,9 +152,14 @@ export function find_task_hit(task:Task,path:Path,base:SearchState,budget=260):R
                     if(subtitle.some(dialog_field) && entries.some(e=>e.key===String(id)))
                         return {result:{step,scope:(area==='bubbles'?'bubble-':'narration-')+id,changes},next};
                     const visited=new Set<string>();
-                    for(let cur:typeof sub|undefined=sub;cur;cur=cur.after?task.narrations[cur.after]:undefined){
-                        if(visited.has(cur.source))break;visited.add(cur.source);
+                    let key=area+':'+id;
+                    for(let cur:typeof sub|undefined=sub;cur;){
+                        if(visited.has(key))break;visited.add(key);
                         conditions(cur.conditions.filter(c=>typeof c!=='string'),'values',undefined,0);
+                        const after:string|undefined=cur.after;
+                        if(!after)break;
+                        key='narrations:'+after;
+                        cur=task.narrations[after];
                     }
                 }
             }
@@ -166,7 +172,7 @@ export function find_task_hit(task:Task,path:Path,base:SearchState,budget=260):R
                 const found=inspect(other,step,root);if(found)return {result:found,next};
             }
             const row:TaskStep=task.steps[step]!;
-            conditions([...row.finish_conditions,...(row.fail_conditions||[])].filter((c):c is TaskCondition=>typeof c!=='string'&&c.type!=='talk'&&!flow.state.assigned.has(c.id)),'values');
+            conditions([...row.finish_conditions,...(row.fail_conditions||[])].filter((c):c is TaskCondition=>typeof c!=='string'&&c.type!=='talk'&&!flow.state.assigned.has(condition_input_key(c))),'values');
         }
         if(area==='talks') for(const key of linked) conditions((task.talks[key]?.conditions||[]).filter(c=>typeof c!=='string'),'values',undefined,1);
         return {result:undefined,next};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { build_task_flow } from '../app/utils/task_flow';
 import { get_step_narrations, get_step_bubbles } from '../app/utils/task_narration';
-import type { TaskStep, TaskTalk, TaskNarration, TaskBubble, TaskNumberCondition } from '../app/types/travel_log';
+import type { TaskStep, TaskTalk, TaskNarration, TaskBubble, TaskNumberCondition } from '@inteyvat-wiki/wiki-contracts/task';
 
 const condition: TaskNumberCondition = {
     type: 'number', id: 'variable', title: '', subtitle: '', comparison: 'equal', value: 1,
@@ -36,7 +36,7 @@ const unresolved = flow({}, { ...step, finish_conditions: [{ ...condition, value
 assert.equal(unresolved.outcome, 'finished');
 
 function narration(event: TaskNarration['event']): TaskNarration {
-    return { type: 'narration', step: 1, event, source: '', conditions: [], dialogs: {} };
+    return { type: 'narration', step: 1, event, conditions: [], dialogs: {} };
 }
 const narrations = {
     start: { ...narration('start'), conditions: [{ ...condition, value: 0 }] },
@@ -51,8 +51,8 @@ assert.deepEqual(shown(failure), ['start', 'failed']);
 assert.deepEqual(shown(unresolved), ['start', 'finish']);
 assert.deepEqual(shown(flow({}, { ...step, fail_conditions: [{ ...condition, value: 1 }] })), ['start']);
 
-const display: TaskBubble = { type: 'speech_bubble', api: 'CreateSpeechBubbleTask', action: 'create',
-    scope: 'quest', step: 1, event: 'start', source: 'bubble-source', conditions: [], npc_id: 10, dialog_id: 20,
+const display: TaskBubble = { type: 'speech_bubble', action: 'create',
+    scope: 'quest', step: 1, event: 'start', conditions: [],
     dialog: { role: 'npc', speaker: 'NPC', content: 'bubble text', next_dialogs: [] }, text_sources: ['source'] };
 const bubbles: Record<string, TaskBubble> = {
     start: { ...display, conditions: [{ ...condition, value: 0 }] },
@@ -60,8 +60,8 @@ const bubbles: Record<string, TaskBubble> = {
     failed: { ...display, event: 'failed', conditions: [{ ...condition, value: -1 }] },
     gated: { ...display, event: 'finish', after: 'failed' },
     orphan: { ...display, after: 'missing' },
-    cleanup: { type: 'speech_bubble', api: 'ClearSpeechBubbleTask', action: 'clear_task', scope: 'quest',
-        step: 1, event: 'start', source: 'clear-source', conditions: [] },
+    cleanup: { type: 'speech_bubble', action: 'clear_task', scope: 'quest',
+        step: 1, event: 'start', conditions: [] },
 };
 const shown_bubbles = (result: ReturnType<typeof flow>) => get_step_bubbles(bubbles, narrations,
     new Map([[1, result]]), [1], {}, 1, ['start', 'finish', 'failed']);

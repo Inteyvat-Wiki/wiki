@@ -88,7 +88,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ChapterGroupPages, TaskPage, TaskPages, TaskType } from '~/types/travel_log';
+import type { ChapterGroupPages } from '@inteyvat-wiki/wiki-contracts/chapter_group';
+import type { TaskPage, TaskPages, TaskType } from '@inteyvat-wiki/wiki-contracts/task';
 import type { QuestItemPages } from '@inteyvat-wiki/wiki-contracts/quest_item';
 import type { NpcPages } from '@inteyvat-wiki/wiki-contracts/npc';
 

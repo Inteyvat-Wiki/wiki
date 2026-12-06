@@ -34,7 +34,8 @@
                                 <el-descriptions-item v-for="(relations, role) in relation_groups" :key="`relation:${role}`" :label="relation_label(String(role))" :min-width="'100px'">
                                     <el-space wrap class="relation-links">
                                         <template v-for="relation in relations" :key="`${relation.category}:${relation.id}:${relation.role}`">
-                                            <span><inline-text :text="inline_link_text(relation.category, relation.id, 'icon') || relation.name || $t('archive.unnamed')" /><span v-if="relation.count && relation.count > 1"> × {{ relation.count }}</span></span>
+                                            <span><EntryNameLink :category="relation.category" :id="relation.id" :label="relation.name"
+                                                :fallback="$t('archive.unnamed')" :source="[relation, 'name']" /><span v-if="relation.count && relation.count > 1"> × {{ relation.count }}</span></span>
                                         </template>
                                     </el-space>
                                 </el-descriptions-item>
@@ -43,16 +44,15 @@
                         <entry-text-blocks :blocks="content.blocks" :section-label="section_label" />
                     </div>
                 </entry-media-layout>
-                <archive-dialogues v-if="Object.keys(item.talks).length" :item="item" class="archive-section" />
+                <archive-dialogues v-if="Object.keys(item.talks).length" :item="item" :identity="category + ':' + id" class="archive-section" />
             </template>
         </el-main>
     </el-container>
 </template>
 
 <script setup lang="ts">
-import type { ArchiveCategory, ArchiveRelation } from '~/types/archive';
+import type { ArchiveCategory, ArchiveRelation } from '@inteyvat-wiki/wiki-contracts/archive';
 import { archive_detail_images, archive_title_image } from '~~/shared/archive';
-import { inline_link_text } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import { entry_plain_text } from '~~/shared/archive_display';
 import { entry_search_content } from '~/utils/entry_search_content';
 import { entry_copy_text } from '~~/shared/entry_copy';

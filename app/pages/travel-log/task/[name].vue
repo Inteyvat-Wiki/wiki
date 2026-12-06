@@ -169,17 +169,9 @@ import { task_attribution, changed_state, type SearchState, type Controls } from
 import { task_bridge, hit_marks, visible_mark, witness } from '~/utils/task_search_bridge';
 import { read_page_data } from '~/utils/page';
 import { with_consistent_content } from '~/utils/content_snapshot';
-import type {
-    Task,
-    TaskPage,
-    TalkDisplayMode,
-    TaskStep,
-    TaskCondition,
-    TaskTalk,
-    TaskNarration,
-    TaskPages,
-} from '~/types/travel_log';
-import type { TaskConditionValues } from '~/utils/task_condition';
+import type { Task, TaskPage, TaskStep, TaskCondition, TaskTalk, TaskNarration, TaskPages } from '@inteyvat-wiki/wiki-contracts/task';
+import type { TalkDisplayMode } from '~/types/travel_log';
+import { condition_input_key, type TaskConditionValues } from '~/utils/task_condition';
 import { get_step_narrations, get_step_bubbles } from '~/utils/task_narration';
 import { build_task_flow, type TaskFlow, type TaskFlowSelections,
     type TaskFlowState } from '~/utils/task_flow';
@@ -276,7 +268,7 @@ const selectable_conditions = computed<TaskCondition[]>(() => {
     for (const talk of Object.values(task.value?.talks || {})) {
         for (const token of talk.conditions) {
             if (typeof token === 'string') continue;
-            if (token.type === 'step' && !token.task) continue;
+            if (token.type === 'step' && !token.task && token.state !== undefined) continue;
             result.set(JSON.stringify(token), token);
         }
     }
@@ -284,18 +276,18 @@ const selectable_conditions = computed<TaskCondition[]>(() => {
         for (const token of [...item.step.finish_conditions, ...(item.step.fail_conditions || [])]) {
             if (item.key !== current_step_key.value) continue;
             if (typeof token === 'string' || token.type === 'talk') continue;
-            if (token.type === 'step' && !token.task) continue;
-            if (step_talk_states.value.get(item.key)?.state.assigned.has(token.id)) continue;
+            if (token.type === 'step' && !token.task && token.state !== undefined) continue;
+            if (step_talk_states.value.get(item.key)?.state.assigned.has(condition_input_key(token))) continue;
             result.set(JSON.stringify(token), token);
         }
         for (const condition of get_step_talk_state(item).initial_conditions) {
-            if (condition.type === 'step' && !condition.task) continue;
+            if (condition.type === 'step' && !condition.task && condition.state !== undefined) continue;
             result.set(JSON.stringify(condition), condition);
         }
     }
     for (const scope of active_condition_scopes.value) {
         for (const condition of dialog_initial_conditions.value[scope] || []) {
-            if (step_talk_states.value.get(current_step_key.value)?.state.assigned.has(condition.id)) continue;
+            if (step_talk_states.value.get(current_step_key.value)?.state.assigned.has(condition_input_key(condition))) continue;
             result.set(JSON.stringify(condition), condition);
         }
     }

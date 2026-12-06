@@ -3,7 +3,7 @@
         <template v-for="{ item, anchorId } in anchorItems" :key="anchorId">
             <div style="margin-top: 20px; margin-bottom: 20px;">
                 <div :id="anchorId">
-                    <entry-media-layout :images="item.icon ? [{ name: item.name, url: item.icon }] : []" :size="gallery_size('common', 'icon')">
+                    <entry-media-layout :images="item.icon ? [{ url: item.icon }] : []" :size="gallery_size('common', 'icon')">
                             <el-card>
                                 <el-descriptions border :column="1">
                                     <template #title>

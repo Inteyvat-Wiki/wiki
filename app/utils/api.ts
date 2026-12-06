@@ -1,17 +1,13 @@
-import type { ContentCategory, ContentPages, DisplayResponse } from '@inteyvat-wiki/wiki-contracts/registry';
+import type { ContentCategory, ContentPages, DisplayResponse, MapCatalogueItemDisplayResponse, MapCataloguePageDisplayResponse,
+    MapSceneDisplayResponse, MapSceneIndexDisplayResponse, MapTaskDependencies, SearchKind, SearchResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import type { ArchiveCategory } from '@inteyvat-wiki/wiki-contracts/archive';
 import { DEFAULT_LOCALE, isLocaleCode } from '~~/shared/i18n';
 import { CONTENT_ROUTES, content_item_path } from '~~/shared/content_routes';
-import type { MapCataloguePage } from '@inteyvat-wiki/wiki-contracts/map';
-import type { MapScene, MapSceneIndex, MapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/map';
-import type { Menu } from '@inteyvat-wiki/wiki-contracts/menu';
 import type { InlineLinkCategory, InlineLinkInfo } from '@inteyvat-wiki/wiki-contracts/inline_link';
-import { DATA_RELEASE_HEADER } from '~~/shared/data_release';
-import { observe_content_release, type ContentReadScope } from './content_snapshot';
+import { observe_content_response, type ContentReadScope } from './content_snapshot';
 
 import { route_session, search_error_key, type SearchSession } from './page_search';
 import { search_traveller, type Traveller } from '~~/shared/settings';
-import type { SearchKind, SearchResponse } from '~~/shared/search';
 
 function search_context(category: string, scope?: ContentReadScope): SearchSession | undefined {
     if (typeof window === 'undefined') return;
@@ -47,17 +43,19 @@ const api = $fetch.create({
 // A failed search overlay must not prevent reading the underlying detail.
 async function read_searchable<T>(search:SearchSession|undefined, kind:SearchKind, id:string,
     read:(query?:{q?:string;regex?:string;traveller:Traveller})=>Promise<T>,
-    scope?:ContentReadScope) {
+    scope?:ContentReadScope, canonical_id?: (value: T) => string | undefined) {
     if (!search) return read();
     const {term:q,regex,traveller}=search;
     const finish=search.begin_read(kind,id);
     try {
         const value=await read({q,regex:regex?'1':undefined,traveller});
-        finish(value);
+        finish(value, '', canonical_id?.(value));
         return value;
     } catch (error) {
         if (scope?.changed) { finish(undefined); throw error; } // retry the entire snapshot
-        finish(undefined,search_error_key(error,regex));
+        const rejection = search_error_key(error,regex,'');
+        finish(undefined,rejection || undefined);
+        if (!rejection) throw error;
         return read({traveller}); // same display settings; no q, regex or synthetic hits
     }
 }
@@ -67,13 +65,8 @@ export async function get_content_item<C extends ContentCategory>(category: C, i
     return read_searchable(search,'item',id, query=>api<DisplayResponse<C>>(content_item_path(category, id), {
         query,
         retry: scope ? 0 : undefined,
-        onResponse: scope ? ({ response }) => {
-            // Rejections can precede the release header. Validate the plain
-            // retry in this same scope, without masking the original 400/422.
-            if (!query?.q || (response.status!==400 && response.status!==422))
-                observe_content_release(scope, response.headers.get(DATA_RELEASE_HEADER));
-        } : undefined,
-    }),scope);
+        onResponse: scope ? ({ response }) => observe_content_response(scope, response) : undefined,
+    }),scope, value => 'id' in value && typeof value.id === 'string' ? value.id : undefined);
 }
 
 export async function get_content_pages<C extends ContentCategory>(category: C, scope?: ContentReadScope): Promise<ContentPages<C>> {
@@ -81,7 +74,7 @@ export async function get_content_pages<C extends ContentCategory>(category: C, 
     const value = await api<ContentPages<C>>(CONTENT_ROUTES[category].pages, {
         query: search && {traveller:search.traveller},
         retry: scope ? 0 : undefined,
-        onResponse: scope ? ({ response }) => observe_content_release(scope, response.headers.get(DATA_RELEASE_HEADER)) : undefined,
+        onResponse: scope ? ({ response }) => observe_content_response(scope, response) : undefined,
     });
     if (search) {
         const row = value.find(row=>row.id===search.pageId);
@@ -94,21 +87,21 @@ export function search_site(q: string, offset: number, signal: AbortSignal, trav
     return api<SearchResponse>('/api/search',{query:{q,offset,traveller,view,regex:regex?'1':undefined},signal,retry:0});
 }
 
-export async function get_map_record(id: string) {
+export async function get_map_record(id: string): Promise<MapCatalogueItemDisplayResponse | undefined> {
     if (!id) return undefined;
     const search = search_context('map');
-    return read_searchable(search,'record',id, async query=>(await api<MapCataloguePage>('/api/map/catalogue', {query:{id,...query}})).items[0]);
+    return read_searchable(search,'record',id, async query=>(await api<MapCataloguePageDisplayResponse>('/api/map/catalogue', {query:{id,...query}})).items[0]);
 }
 
-export async function get_map_scene_index(): Promise<MapSceneIndex> {
-    return api<MapSceneIndex>('/api/map/scenes');
+export async function get_map_scene_index(): Promise<MapSceneIndexDisplayResponse> {
+    return api<MapSceneIndexDisplayResponse>('/api/map/scenes');
 }
 export async function get_map_task_dependencies(): Promise<MapTaskDependencies> {
     return api<MapTaskDependencies>('/api/map/task_dependencies');
 }
-export async function get_map_scene(id: string): Promise<MapScene> {
+export async function get_map_scene(id: string): Promise<MapSceneDisplayResponse> {
     const search = search_context('map');
-    return read_searchable(search,'scene',id, query=>api<MapScene>(`/api/map/scenes/${encodeURIComponent(id)}`, {query}));
+    return read_searchable(search,'scene',id, query=>api<MapSceneDisplayResponse>(`/api/map/scenes/${encodeURIComponent(id)}`, {query}));
 }
 
 export async function get_misc_pages(scope?: ContentReadScope): Promise<ContentPages<'misc'>> {
@@ -202,10 +195,6 @@ export async function get_geography(name: string, scope?: ContentReadScope): Pro
 
 export async function get_geographies(scope?: ContentReadScope): Promise<ContentPages<'geography'>> {
     return get_content_pages('geography', scope);
-}
-
-export async function get_menu(): Promise<Menu> {
-    return api<Menu>('/api/menu');
 }
 
 export async function get_npcs(scope?: ContentReadScope): Promise<ContentPages<'npc'>> {

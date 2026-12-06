@@ -4,7 +4,7 @@
             <slot>{{ $t('map.location') }}</slot>
         </el-link>
     </NuxtLink>
-    <NuxtLink v-else-if="entry && info" :to="entryLink(`${INLINE_LINK_CATEGORIES[entry.category].path}/${entry.id}`, info.name)" custom v-slot="{ href, navigate }">
+    <NuxtLink v-else-if="entry && info" :to="entryLink(inline_entry_path(entry.category, entry.id), info.name)" custom v-slot="{ href, navigate }">
         <el-link :href="href ?? undefined" :underline="false" class="inline-link" @click="navigate">
             <img v-if="entry.style === 'icon' && info.icon" :src="info.icon" alt="" />
             <slot><InlineText :text="info.name" :links="false" /></slot>
@@ -14,8 +14,8 @@
 </template>
 
 <script setup lang="ts">
-import { INLINE_LINK_CATEGORIES, map_location_path, map_place_path } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import type { InlineLinkToken, InlineLinkInfo } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { inline_entry_path, map_location_path, map_place_path } from '~~/shared/page_routes';
 
 const props = defineProps<InlineLinkToken>();
 const localePath = useLocalePath();

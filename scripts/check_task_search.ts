@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { quest_fixture } from './quest_search_fixture.mjs';
 import { find_task_hit, task_attribution, changed_state, type SearchState } from '../app/utils/task_search';
-import type { Task } from '../app/types/travel_log';
+import type { Task } from '@inteyvat-wiki/wiki-contracts/task';
 const task=quest_fixture() as Task;
 const base:SearchState={step:1,values:{outcome:false,rank:0,elsewhere:'finished'},inputs:{},selections:{},extras:{}};
 const find=(path:string[])=>find_task_hit(task,path,base);
@@ -38,8 +38,11 @@ if(fs.existsSync(real)){
         assert.ok(describe(['talks',key,'dialogs',line,'content']).group);count++;
     }
     const alternate=find_task_hit(t,['talks','1','dialogs','5','content'],base);
-    assert.equal(describe(['talks','1','dialogs','5','content']).step,7);
+    const attribution = describe(['talks','1','dialogs','5','content']);
+    assert.equal(attribution.group,'unknown');
+    assert.ok(attribution.candidates.includes(7) && attribution.candidates.length > 1);
     assert.equal(alternate?.scope,'extra-1');assert.equal(alternate.step,7);assert.ok(alternate.changes.some(c=>c.lane==='selections'));
+    assert.ok(alternate.changes.every(c=>c.lane==='selections')); // step 7 needs no assumed quest state
     const id=Object.keys(t.narrations).find(k=>t.narrations[k]!.event==='start')!;
     const found=find_task_hit(t,['narrations',id,'dialogs',Object.keys(t.narrations[id]!.dialogs)[0]!,'content'],base);
     assert.equal(found?.step,t.narrations[id]!.step);

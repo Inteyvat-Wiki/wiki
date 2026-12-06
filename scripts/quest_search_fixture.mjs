@@ -12,6 +12,6 @@ export function quest_fixture(){
             2:talk('Quest needle optional',{begin_way:'manual',trigger_ids:['side']})},
         narrations:{failure:subtitle('failure','failed',[flag]),gated:subtitle('gated','start',[num,ext,'and']),
             dead: {...subtitle('dead','start',[]),after:'dead'}},
-        bubbles:{camp:{type:'speech_bubble',action:'create',step:1,event:'finish',source:'camp',scope:'quest',api:'test',
-            conditions:[],npc_id:1,dialog_id:1,text_sources:[],dialog:dialog('Quest needle bubble')}}};
+        bubbles:{camp:{type:'speech_bubble',action:'create',step:1,event:'finish',scope:'quest',
+            conditions:[],dialog:dialog('Quest needle bubble')}}};
 }

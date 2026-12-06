@@ -1,18 +1,18 @@
 <template>
     <el-main v-loading="loading" class="catalogue directory-surface">
-        <el-alert v-if="failed" :title="$t('archive.load_failed')" type="error" :closable="false" />
-        <div v-else class="catalogue-layout">
-            <aside v-if="$slots.filters" class="catalogue-filters"><slot name="filters" /></aside>
-            <div class="catalogue-content">
-                <div :class="{ 'directory-toolbar catalogue-search-toolbar': $slots.searchFilters }">
-                    <DirectorySearchInput v-model="search" :label="searchLabel || $t('common.search_by_name')" />
-                    <slot name="searchFilters" />
+        <DirectoryListState :failed="failed">
+            <div class="catalogue-layout">
+                <aside v-if="$slots.filters" class="catalogue-filters"><slot name="filters" /></aside>
+                <div class="catalogue-content">
+                    <div :class="{ 'directory-toolbar catalogue-search-toolbar': $slots.searchFilters }">
+                        <DirectorySearchInput v-model="search" :label="searchLabel || $t('common.search_by_name')" />
+                        <slot name="searchFilters" />
+                    </div>
+                    <slot name="toolbar" />
+                    <DirectoryListState :loading="loading" :empty="empty"><slot /></DirectoryListState>
                 </div>
-                <slot name="toolbar" />
-                <el-empty v-if="!loading && empty" :description="$t('archive.no_results')" />
-                <slot v-else />
             </div>
-        </div>
+        </DirectoryListState>
     </el-main>
 </template>
 

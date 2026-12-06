@@ -21,9 +21,8 @@ assert.deepEqual(item.sections.map(section => section.kind), ['pc', 'mobile', 'p
 for (const section of item.sections) assert.equal(section.text, item.description);
 assert.equal(item.relations[0]!.name, item.description);
 assert.equal(JSON.stringify(source), snapshot, 'source must not be mutated');
-assert.deepEqual(item.source, source.source);
+assert(!Object.hasOwn(item, 'source'));
 assert.deepEqual(item.images, source.images);
-assert.deepEqual(item.diagnostics, source.diagnostics);
 const page = processor.page({ id: 'tutorial-1771', type: 'tutorial', name: text, description: text,
     icon: null, star: null, show: true, items: ['tutorial-1771'], related_items: [] });
 assert.equal(page.name, item.name);

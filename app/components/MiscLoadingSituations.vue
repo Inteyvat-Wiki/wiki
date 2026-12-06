@@ -7,7 +7,14 @@
             <template #default="{ row }">
                 <div v-for="field in row.fields" :key="field.key" class="situation-field">
                     <span class="field-label">{{ field.label }}：</span>
-                    <span>{{ field.text }}</span>
+                    <span v-if="field.parts">
+                        <template v-for="(part, index) in field.parts" :key="index">
+                            <template v-if="index">、</template>
+                            <template v-if="part.fallback">{{ part.fallback }}</template>
+                            <InlineText v-else :text="part.place.name" :source="[part.place, 'name']" />
+                        </template>
+                    </span>
+                    <span v-else>{{ field.text }}</span>
                 </div>
             </template>
         </el-table-column>

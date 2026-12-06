@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import type { TaskDialog } from '~/types/travel_log';
+import type { TaskDialog } from '@inteyvat-wiki/wiki-contracts/task';
 defineProps<{ actions?: TaskDialog['actions'] }>();
 </script>
 

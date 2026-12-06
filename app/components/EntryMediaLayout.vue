@@ -6,11 +6,13 @@
 </template>
 
 <script setup lang="ts">
-import type { ArchiveImage } from '~/types/archive';
+import type { ArchiveImage } from '@inteyvat-wiki/wiki-contracts/archive';
+import { display_images } from '~~/shared/archive_display';
 import type { GallerySize } from '~~/shared/gallery_layout';
 const props = defineProps<{ images: ArchiveImage[]; size: GallerySize; imageLabel?: (image: ArchiveImage, index: number) => string }>();
+const images = computed(() => display_images(props.images));
 const width = ref(props.size.width);
-watch(() => `${props.size.width}:${props.images.map(image => image.url).join('\n')}`, () => { width.value = props.size.width; });
+watch(() => `${props.size.width}:${images.value.map(image => image.url).join('\n')}`, () => { width.value = props.size.width; });
 </script>
 
 <style scoped>

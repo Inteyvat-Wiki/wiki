@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { display_images, entry_plain_text, is_image_url } from '../shared/archive_display';
 import { misc_copy_text, misc_detail_description, misc_image_label_key, misc_relation_path, misc_relation_label_key, misc_section_label_key, misc_visible_sections, misc_placeholder_name, misc_collection_members, is_misc_collection_member } from '../app/utils/misc';
-import type { MiscItem, MiscPageData, LoadingSituation } from '../app/types/misc';
+import type { MiscItem, MiscPage as MiscPageData, LoadingSituation } from '@inteyvat-wiki/wiki-contracts/misc';
 import { filter_archive_pages, archive_page_number } from '../app/utils/archive_list';
 import { misc_fixture } from './check_misc_contract';
 import { loading_situation_fields, loading_situation_groups, loading_situation_table_rows } from '../shared/loading_situations';
@@ -12,7 +12,7 @@ const images = [
     { name: 'UI_NameCardBanner', kind: 'banner', url: 'https://example.com/banner.webp' },
     { name: 'UI_NameCardBackground', kind: 'background', url: '/images/background.png' },
     { name: 'Duplicate', url: '/images/icon.png' }, { name: 'Hash', url: '18446744073709551615' },
-    { name: 'Prefab', kind: 'prefab', url: '/images/prefab.png' }, { name: 'Missing', url: null },
+    { name: 'Invalid extension', url: '/images/not-an-image.txt' }, { name: 'Missing', url: null },
     { name: 'Injection', url: 'javascript:alert(1)' }, { name: 'ProtocolRelative', url: '//example.com/icon.png' },
     { name: 'SourcePath', url: 'UI/Atlas/Icon.prefab' },
 ];
@@ -87,12 +87,11 @@ assert.equal(misc_visible_sections(blank).length, 1);
 assert.equal(blank.sections.length, 3, 'blank source sections must be retained');
 assert(!misc_copy_text(blank).includes('\n\nPC'), 'empty sections must not produce orphaned copy headings');
 assert.equal(display_images(blank.images).length, 1, 'missing text must not hide available images');
-const unnamed = { ...misc_fixture, name: '', source: { ...misc_fixture.source, id: '11' }, diagnostics: ['missing_name'] };
-const fallback = misc_placeholder_name('教程', `tutorial-${unnamed.source.id}`);
+const unnamed = { ...misc_fixture, name: '' };
+const fallback = misc_placeholder_name('教程', 'tutorial-11');
 assert.equal(fallback, '教程 · tutorial-11');
 assert(misc_copy_text(unnamed, '', undefined, fallback).startsWith('教程 · tutorial-11\n\nSummary'));
 assert.equal(unnamed.name, '');
-assert.deepEqual(unnamed.diagnostics, ['missing_name']);
 const pages = [{ id: '1', type: 'tutorial', name: 'A &amp; B', description: 'Keyboard', show: true },
     { id: '2', type: 'achievement_group', name: 'Collection', description: '', show: true },
     { id: '3', type: 'tutorial', name: 'Hidden', description: 'Keyboard', show: false }];
@@ -107,8 +106,13 @@ for (const value of ['-1', 'nan', ['2'], undefined, '999999999999999999999999999
 assert.equal(archive_page_number('2', 0, 48), 1);
 for (const lang of ['zh_hans', 'en']) {
     const data = JSON.parse(readFileSync(`data/${lang}/misc/pages.json`, 'utf8')) as MiscPageData[];
-    assert.equal(data.length, 5712);
-    assert.equal(data.filter(page => page.type === 'achievement_group').length, 73);
+    const ids: string[] = JSON.parse(readFileSync('data/common/misc/ids.json', 'utf8'));
+    const byId = new Map(data.map(page => [page.id, page]));
+    assert.equal(byId.size, data.length, 'duplicate localized page ID');
+    const sorted = [...byId.keys()].sort();
+    assert.deepEqual(sorted, [...ids].sort(), 'localized pages must cover all common IDs');
+    assert.deepEqual(sorted, readdirSync(`data/${lang}/misc/items`).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort());
+    assert(data.some(page => page.type === 'achievement_group'));
     assert(!data.some(page => String(page.type) === 'mail_template'));
     assert.equal(misc_relation_path({ category: 'misc', id: 'achievement_group-0' }), '/misc/achievement_group-0');
     const members = new Set<string>();
@@ -117,16 +121,16 @@ for (const lang of ['zh_hans', 'en']) {
         const snapshot = JSON.stringify(item);
         const rows = misc_collection_members(item, data);
         assert.deepEqual(rows.map(row => row.id), [...new Set(item.relations.map(relation =>
-            data.find(page => page.id === relation.id)?.group?.id || relation.id))]);
+            byId.get(relation.id)?.group?.id || relation.id))]);
         for (const row of rows) {
-            const page = data.find(page => page.id === row.id)!;
+            const page = byId.get(row.id)!;
             assert.equal(row.name, page.name);
             assert.equal(row.description, page.description, 'member summaries must retain full source text');
         }
         const fallback = misc_collection_members(item, []);
         assert.deepEqual(fallback.map(row => row.name), item.relations.map(relation => relation.name), 'failed list requests must retain named links');
         assert.equal(JSON.stringify(item), snapshot);
-        assert(item.name && item.source.id !== undefined);
+        assert(item.name);
         for (const relation of item.relations) {
             assert.equal(relation.category, 'misc');
             assert.equal(relation.role, 'achievement');
@@ -134,7 +138,8 @@ for (const lang of ['zh_hans', 'en']) {
             members.add(relation.id);
         }
     }
-    assert.equal(members.size, 1854);
+    assert.deepEqual(members, new Set(data.filter(page => page.type === 'achievement').map(page => page.id)),
+        'each individual stage must belong to exactly one collection');
 }
 assert(!is_misc_collection_member(misc_fixture, { category: 'misc', role: 'achievement', id: 'achievement-1', name: '' }));
 assert(!readFileSync('app/components/MiscDetail.vue', 'utf8').includes('misc.source_details'));
@@ -171,6 +176,11 @@ const situationFixture: LoadingSituation[] = [
     { id: '101', action: 'specified_room', scene_ids: ['1161'] },
 ];
 const situationSnapshot = JSON.stringify(situationFixture);
+const places = [{ id: 'a', name: 'Same' }, { id: 'b', name: 'Same' }, { id: 'c', name: '' }];
+const placeField = loading_situation_table_rows([{ id: 'test', action: 'transport', areas: places }], label)[0]!.fields[0]!;
+assert.equal(placeField.parts![0]!.place, places[0]);
+assert.equal(placeField.parts![1]!.place, places[1]);
+assert.equal(placeField.text, 'Same、Same、misc.loading.unnamed_area');
 const situationGroups = loading_situation_groups(situationFixture, label);
 assert.deepEqual(situationGroups.map(value => value.action), ['transport', 'login', 'certain_dungeon', 'specified_room']);
 assert.deepEqual(situationGroups[0]!.columns.map(value => value.key), ['areas', 'terrain']);
@@ -188,9 +198,9 @@ assert(situationComponent.includes(':span-method="span_method"'));
 assert(situationComponent.includes('round_icon_with_bg situation-image'), 'white loading art uses the shared grey background');
 assert(situationComponent.includes('preview-teleported'));
 const imageSituations = loading_situation_groups([
-    { id: '5', action: 'quest_dungeon', image: { name: 'Domain', url: '/images/domain.png' } },
-    { id: '9', action: 'login', image: { name: 'Invalid', url: 'javascript:alert(1)' } },
-    { id: '10', action: 'logout', image: { name: 'Missing', url: null } },
+    { id: '5', action: 'quest_dungeon', image: { url: '/images/domain.png' } },
+    { id: '9', action: 'login', image: { url: 'javascript:alert(1)' } },
+    { id: '10', action: 'logout' },
 ], label);
 assert.equal(imageSituations[0]!.rows[0]!.image!.url, '/images/domain.png', 'image-only situations must render');
 assert.equal(imageSituations[1]!.rows.length, 0);

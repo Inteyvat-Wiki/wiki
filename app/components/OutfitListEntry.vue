@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import type { OutfitPage } from '@inteyvat-wiki/wiki-contracts/outfit';
+import type { OutfitPage } from '@inteyvat-wiki/wiki-contracts/api';
 import { entry_plain_text } from '~~/shared/archive_display';
 const props = defineProps<{ item: OutfitPage }>();
 const entryLink = useEntryLink();

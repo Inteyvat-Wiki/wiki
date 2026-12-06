@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Character } from '~/types/character';
+import type { CharacterDisplayResponse as Character } from '@inteyvat-wiki/wiki-contracts/api';
 
 const props = defineProps<{
     character: Character;

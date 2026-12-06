@@ -1,15 +1,17 @@
-import type { MiscItem, MiscRelation, MiscImage, MiscType, MiscPageData } from '~/types/misc';
+import type { MiscItem, MiscRelation, MiscImage, MiscType } from '@inteyvat-wiki/wiki-contracts/misc';
+import type { ContentPage } from '@inteyvat-wiki/wiki-contracts/api';
 import { is_misc_id } from '~~/shared/misc';
 import { entry_plain_text, entry_relation_path, entry_detail_description } from '~~/shared/archive_display';
 import { entry_copy_text } from '~~/shared/entry_copy';
 import { loading_situation_groups, type LoadingTranslator } from '~~/shared/loading_situations';
+import { field_hit, inherit_field } from './page_search';
 
 export function is_misc_collection_member(item: Pick<MiscItem, 'type'>, relation: MiscRelation): boolean {
     return item.type === 'achievement_group' && relation.category === 'misc'
         && relation.role === 'achievement' && is_misc_id(relation.id);
 }
 
-export function misc_collection_members(item: MiscItem, pages: MiscPageData[]) {
+export function misc_collection_members(item: MiscItem, pages: ContentPage<'misc'>[]) {
     const index = new Map(pages.filter(page => page.type === 'achievement').map(page => [page.id, page]));
     const seen = new Set<string>();
     return item.relations.filter(relation => is_misc_collection_member(item, relation)).flatMap(relation => {
@@ -17,7 +19,10 @@ export function misc_collection_members(item: MiscItem, pages: MiscPageData[]) {
         if (seen.has(id)) return [];
         seen.add(id);
         const page = index.get(id);
-        return [{ id, source_id: page?.source_id || '', name: page?.name || relation.name, description: page?.description || '' }];
+        const member = { id, source_id: page?.source_id || '', name: field_hit([relation, 'name']) ? relation.name : page?.name || relation.name,
+            description: page?.description || '' };
+        inherit_field(member, 'name', relation);
+        return [member];
     });
 }
 

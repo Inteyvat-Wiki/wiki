@@ -29,14 +29,14 @@ const page = { id: 'character-test', name: raw.name, type: raw.type, description
     weapon_type: null, is_default: false, icon: null, star: null, show: true, items: ['character-test'], related_items: [] };
 const originals = JSON.stringify([raw, page]);
 
-assert.deepEqual(boundary.accept_export_document('outfit', raw), raw);
-assert.deepEqual(boundary.accept_content_pages('outfit', [page]), [page]);
+assert.deepEqual(boundary.accept_localized_document('outfit', raw), raw);
+assert.deepEqual(boundary.accept_localized_pages('outfit', [page]), [page]);
 for (const invalid of [{ ...raw, type: 'unknown' }, { ...raw, source_id: 12 }, { ...raw, images: [{ kind: 'icon', url: null }] },
     { ...raw, character: { id: 'amber', name: 'Amber', avatarId: 1 } }]) {
-    assert.throws(() => boundary.accept_export_document('outfit', invalid), /Invalid outfit document/);
+    assert.throws(() => boundary.accept_localized_document('outfit', invalid), /Invalid outfit document/);
 }
 for (const invalid of [{ ...page, raw: {} }, { ...page, type: 'FLYCLOAK' }, { ...page, character: { id: '../a', name: '' } }]) {
-    assert.throws(() => boundary.accept_content_pages('outfit', [invalid]), /Invalid outfit page/);
+    assert.throws(() => boundary.accept_localized_pages('outfit', [invalid]), /Invalid outfit page/);
 }
 const settings = parse_settings(JSON.stringify({ traveller: 'lumine', traveller_name: '<img src=x onerror=alert(1)>' }));
 const processor = create_outfit_processor(settings, key => key);
@@ -74,7 +74,9 @@ const reader = load('server/utils/page.ts', { './scan_scope': await jiti.import(
         return structuredClone(document);
     },
 } });
-const api_mocks = { '#server/utils/page': reader, '#server/utils/outfit': { create_outfit_processor },
+const api_mocks = {
+    '#server/utils/content_error': await jiti.import('../server/utils/content_error.ts'),
+    '#server/utils/page': reader, '#server/utils/outfit': { create_outfit_processor },
     '#server/utils/lang': { get_lang: event => event.lang }, '#server/utils/i18n': { create_i18n: () => ({ global: { t: key => key } }) },
     '#server/utils/settings': { parse_settings } };
 const globals = { defineEventHandler: handler => handler, getQuery: () => ({ settings: JSON.stringify({ traveller_name: 'Traveler' }) }) };
@@ -105,6 +107,7 @@ assert.equal(reads.filter(path => path === 'outfit/ids').length, 2 * OUTFIT_TYPE
     'Every safe item request reads one fresh index; lists and unsafe IDs do not');
 
 const inline_api = load('server/api/inline-link/[category]/[name].ts', {
+    '#server/utils/data_root': { get_wiki_data_release: () => 'legacy' },
     ...api_mocks, '#server/utils/response_text': await jiti.import('../server/utils/response_text.ts'), '#server/utils/archive_text': await jiti.import('../server/utils/archive_text.ts'),
     '#server/utils/text': await jiti.import('../server/utils/text.ts'),
 }, globals).default;
@@ -226,7 +229,8 @@ assert(!list_source.includes('PagedDirectoryGrid'), 'outfits display the entire 
 assert(entry_source.includes('.entry-character .entry-image { width: min(100%, 112px); aspect-ratio: 1; max-height: 112px; }'));
 assert(!entry_source.includes('aspect-ratio: 3 / 4'), 'list icons are square character heads, not portrait artwork');
 assert(entry_source.includes('aspect-ratio: 2 / 1'));
-assert(detail_source.includes("inline_link_text('character', character.id, 'icon')"));
+assert(detail_source.includes('<EntryNameLink category="character"'));
+assert(detail_source.includes(`:source="[item.character, 'name']"`));
 assert.equal((detail_source.match(/<normal-text/g) || []).length, 1, 'copy belongs only to the long story');
 assert(detail_source.includes('<normal-text :text="item.story"'));
 assert(detail_source.includes('<el-descriptions') && !detail_source.includes('copy_all'));

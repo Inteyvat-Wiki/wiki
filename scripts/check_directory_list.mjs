@@ -1,8 +1,59 @@
 // Exercise the real Vue watchers and component lifecycle, without a running data server.
 import assert from 'node:assert/strict';
-import { createRenderer, effectScope, h, markRaw, nextTick, reactive, ref } from 'vue';
+import { readFileSync } from 'node:fs';
+import { createRenderer, createSSRApp, effectScope, h, markRaw, nextTick, reactive, ref } from 'vue';
+import { parse } from 'vue/compiler-sfc';
+import { renderToString } from '@vue/server-renderer';
 import { createJiti } from 'jiti';
 import { fileURLToPath } from 'node:url';
+
+function directory_template(name) {
+    const filename = new URL(`../app/components/${name}.vue`, import.meta.url);
+    return parse(readFileSync(filename, 'utf8')).descriptor.template.content;
+}
+const directory_state = {
+    template: directory_template('DirectoryListState'),
+    props: { failed: Boolean, loading: Boolean, empty: Boolean, retainContent: Boolean },
+};
+async function directory_markup(name, data) {
+    const shell = {
+        template: directory_template(name),
+        data: () => ({ search: '', searchLabel: 'Search', title: 'Directory', ...data }),
+    };
+    // Render both real directory templates with the same search/filter/result slots.
+    const app = createSSRApp({ render: () => h(shell, {}, {
+        filters: () => h('span', 'fixture filter'),
+        default: () => h('div', 'fixture cards'),
+    }) });
+    app.config.globalProperties.$t = key => key;
+    app.directive('loading', {});
+    for (const tag of ['el-main', 'el-container', 'el-text']) {
+        app.component(tag, (_, {slots}) => h('section', slots.default?.()));
+    }
+    app.component('el-alert', ({title}) => h('div', title));
+    app.component('el-empty', ({description}) => h('div', description));
+    app.component('DirectoryListState', directory_state);
+    app.component('DirectorySearchInput', () => h('input', {'data-test': 'directory-search'}));
+    return renderToString(app);
+}
+
+for (const name of ['AvatarDirectoryLayout', 'DirectoryListFrame']) {
+    const view = (total, extra = {}) => directory_markup(name, { total, empty: !total, failed: false, loading: false, ...extra });
+    const ready = await view(1);
+    assert.match(ready, /directory-search/);
+    assert.match(ready, /fixture filter/);
+    assert.match(ready, /fixture cards/);
+    assert.doesNotMatch(ready, /archive\.no_results|archive\.load_failed/);
+    const empty = await view(0);
+    assert.match(empty, /directory-search/);
+    assert.match(empty, /fixture filter/);
+    assert.match(empty, /archive\.no_results/);
+    assert.equal(empty.includes('fixture cards'), name === 'DirectoryListFrame', 'Keep the paged grid mounted when filtering to zero');
+    assert.doesNotMatch(await view(0, {loading: true}), /archive\.no_results/);
+    const failure = await view(0, {failed: true});
+    assert.match(failure, /archive\.load_failed/);
+    assert.doesNotMatch(failure, /directory-search|fixture filter|fixture cards|archive\.no_results/);
+}
 
 const { directory_matcher } = await createJiti(import.meta.url, { fsCache: false }).import('../shared/directory_search.ts');
 assert.ok(directory_matcher('  CAFÉ au  lait ')(null, 'Cafe\u0301<br>au <b>lait</b>'));

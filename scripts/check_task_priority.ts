@@ -1,8 +1,23 @@
 import assert from 'node:assert/strict';
 import { build_task_flow, get_trigger_candidates } from '../app/utils/task_flow';
 import { build_npc_flow } from '../app/utils/npc_flow';
-import type { TaskConditionToken, TaskStep, TaskTalk } from '../app/types/travel_log';
+import { evaluateCondition } from '@inteyvat-wiki/wiki-contracts/condition';
+import { condition_input_key, evaluate_task_conditions } from '../app/utils/task_condition';
+import type { TaskConditionToken, TaskFinishConditionToken, TaskStep, TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 import type { Npc } from '@inteyvat-wiki/wiki-contracts/npc';
+
+const unknown = {type:'step', id:'same-step', task:null, step:1, title:'', subtitle:''} as const;
+const known = {...unknown, state:'ongoing'} as const;
+const assumption = condition_input_key(unknown);
+assert.notEqual(assumption, condition_input_key(known));
+assert.equal(evaluate_task_conditions([unknown],1,[1,2],{}),undefined);
+assert.equal(evaluate_task_conditions([unknown,'not'],2,[1,2],{}),undefined);
+assert.equal(evaluate_task_conditions([known,unknown,'or'],1,[1,2],{}),true);
+assert.equal(evaluate_task_conditions([known,unknown,'and'],1,[1,2],{}),undefined);
+assert.equal(evaluate_task_conditions([unknown,'not'],1,[1,2],{[assumption]:false}),true);
+assert.equal(evaluate_task_conditions([unknown],2,[1,2],{[assumption]:true}),true);
+assert.equal(evaluateCondition([unknown],{values:{'same-step':'ongoing'}}),undefined);
+assert.equal(evaluateCondition([known,unknown,'and'],{values:{'same-step':'ongoing',[assumption]:false}}),false);
 
 function boolean(id: string, value = true): TaskConditionToken {
     return { type: 'boolean', id, value, title: '', subtitle: '' };
@@ -13,7 +28,7 @@ function talk(priority: number, extra: Partial<TaskTalk> = {}): TaskTalk {
         objects: [], trigger_points: [], dialogs: { 1: { role: 'npc', content: '', next_dialogs: [] } }, ...extra };
 }
 
-function step(talks: number[], finish_conditions: TaskConditionToken[] = []): TaskStep {
+function step(talks: number[], finish_conditions: TaskFinishConditionToken[] = []): TaskStep {
     return { hidden: false, description: '', talks, finish_conditions, fail_conditions: [] };
 }
 
@@ -103,12 +118,11 @@ for (const finished of [false, true]) for (const friendship of [false, true]) fo
 }
 
 // NPC startup also removes lower priorities, but leaves its topic menu untouched.
-const npc_talk = (value: TaskTalk, source_id: number) => ({ ...value, source_id,
-    title: '', task: null, active_mode: '', source: '' });
-const npc: Npc = { name: '', npc_id: 1, birth_points: [], diagnostics: [], entry_talks: [1, 2, 3], talks: {
-    1: npc_talk(talk(5, { next_talks: [4, 5] }), 1),
-    2: npc_talk(talk(5), 2), 3: npc_talk(talk(1), 3),
-    4: npc_talk(talk(9), 4), 5: npc_talk(talk(1), 5),
+const npc_talk = (value: TaskTalk) => ({ ...value, title: '', task: null });
+const npc: Npc = { name: '', birth_points: [], entry_talks: [1, 2, 3], talks: {
+    1: npc_talk(talk(5, { next_talks: [4, 5] })),
+    2: npc_talk(talk(5)), 3: npc_talk(talk(1)),
+    4: npc_talk(talk(9)), 5: npc_talk(talk(1)),
 } };
 const npc_flow = build_npc_flow(npc, {}, {});
 assert.deepEqual(npc_flow.entry_keys, [1, 2]);
@@ -118,4 +132,15 @@ assert.equal(build_npc_flow(npc, {}, { entry: 3 }).entry_key, 1);
 assert.equal(build_npc_flow(npc, {}, { entry: 2 }).entry_key, 2);
 const automatic_npc: Npc = { ...npc, talks: { ...npc.talks, 3: { ...npc.talks[3]!, begin_way: 'auto' } } };
 assert.deepEqual(build_npc_flow(automatic_npc, {}, {}).entry_keys, [3]);
+
+// The same predicate sees different data in a quest timeline and a standalone NPC preview.
+const byContext: Npc = { ...npc, entry_talks: [1], talks: {
+    1: npc_talk(talk(10, { conditions: [known], next_talks: [2] })),
+    2: npc_talk(talk(9, { conditions: [known] })),
+} };
+const npcInputs = { 'same-step': 'ongoing' } as const;
+assert.deepEqual(build_npc_flow(byContext, {}, {}).entry_keys, []);
+assert.deepEqual(build_npc_flow(byContext, npcInputs, {}).segments.map(part => part.talk_key), [1, 2]);
+assert.equal(evaluate_task_conditions([known], 2, [1, 2], npcInputs), false);
+assert.deepEqual(build_npc_flow(byContext, npcInputs, {}).segments.map(part => part.talk_key), [1, 2]);
 console.log('Task priority checks passed: entrances, menus, state changes, default search, optionality and terminal variants');

@@ -44,7 +44,7 @@
                                         <div class="task-card-content">
                                             <div class="task-card-title"
                                                 :class="{ 'task-card-title-hidden': task_map[task_name]?.hidden }">
-                                                {{ get_task_title(task_map[task_name], task_name) }}
+                                                <InlineText :text="get_task_title(task_map[task_name], task_name)" :links="false" />
                                             </div>
                                             <el-text v-if="task_map[task_name]?.description" type="info" line-clamp="2">
                                                 <InlineText :text="task_map[task_name]?.description ?? ''" />
@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { read_page_data } from '~/utils/page';
 import { with_consistent_content } from '~/utils/content_snapshot';
-import type { TaskPage } from '~/types/travel_log';
+import type { TaskPage } from '@inteyvat-wiki/wiki-contracts/task';
 
 const entryLink = useEntryLink();
 const id = String(useRoute().params.name);

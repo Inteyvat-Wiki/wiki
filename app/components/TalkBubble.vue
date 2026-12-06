@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import type { TaskTalk } from '~/types/travel_log';
+import type { TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 
 defineProps<{
     item: { kind: 'dialog', key: number, dialog: TaskTalk['dialogs'][string] },

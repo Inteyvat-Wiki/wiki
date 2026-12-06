@@ -1,9 +1,11 @@
-import type { Npc } from '@inteyvat-wiki/wiki-contracts/npc';
-import type { TaskCondition } from '../types/travel_log';
-import { evaluate_task_conditions, type TaskConditionValues } from './task_condition';
+import type { TaskCondition, TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
+import { evaluateCondition } from '@inteyvat-wiki/wiki-contracts/condition';
+import type { TaskConditionValues } from './task_condition';
 import { build_task_flow, get_trigger_candidates, type TaskFlowSelections, type TaskFlowState } from './task_flow';
 
-export function get_npc_conditions(npc: Npc): TaskCondition[] {
+export type DialogueSource = { entry_talks: number[]; talks: Record<string, TaskTalk & { task?: string | null }> };
+
+export function get_npc_conditions(npc: DialogueSource): TaskCondition[] {
     return Object.values(npc.talks).flatMap(talk => [
         ...talk.conditions,
         ...(talk.initial_dialogs || []).flatMap(next => next.conditions || []),
@@ -15,12 +17,11 @@ export function get_npc_conditions(npc: Npc): TaskCondition[] {
     ]).filter((condition): condition is TaskCondition => typeof condition !== 'string');
 }
 
-export function build_npc_flow(npc: Npc, input_values: TaskConditionValues, selections: TaskFlowSelections) {
+export function build_npc_flow(npc: DialogueSource, input_values: TaskConditionValues, selections: TaskFlowSelections) {
     const state: TaskFlowState = { values: { ...input_values }, assigned: new Set(), completed: new Set() };
     const available = (keys: number[]) => keys.filter(key => {
         const talk = npc.talks[key];
-        return talk && (!talk.conditions.length
-            || evaluate_task_conditions(talk.conditions, 0, [], state.values) === true);
+        return talk && evaluateCondition(talk.conditions, { values: state.values }, true) === true;
     });
     const available_entries = available(npc.entry_talks);
     const automatic = available_entries.filter(key => npc.talks[key]!.begin_way === 'auto');

@@ -6,7 +6,7 @@ const { sort_map_task_conditions, set_map_condition_value } = await jiti.import(
 const { resolve_map_mask_previews } = await jiti.import('../app/utils/map_mask_conditions.ts');
 const { map_layer_label, map_visible } = await jiti.import('../shared/map_display.ts');
 const step = (id, task, number) => ({ id, type: 'step', task, step: number, state: 'finished', title: task, subtitle: '' });
-const predicate = key => ({ op: 'selected', key, values: ['fulfilled'] });
+const predicate = key => [{ type: 'selected', key, values: ['fulfilled'] }];
 const before = step('before', 'prelude', 3), unlock = step('unlock', 'cave', 5), rename = step('rename', 'cave', 10);
 const failure = { ...unlock, state: 'failed' }, outsider = step('elsewhere', 'other', 1);
 const mask = (id, overlay, conditions) => ({ id, overlayIds: [overlay], previewKey: `preview-${id}`,
@@ -15,11 +15,11 @@ const groups = [mask('clicked', 'surface', [before, rename]), mask('first-floor'
     mask('hidden-sibling', 'second-image', [unlock, failure]), mask('unrelated', 'other-image', [outsider])];
 const scene = {
     layers: [{ id: 'first', groupId: 'cave', label: 'Cold cave', labelVariants: [{ label: 'Warm cave', condition: predicate('name') }] },
-        { id: 'second', groupId: 'cave', label: 'Lower cave', condition: { op: 'constant', value: false } },
+        { id: 'second', groupId: 'cave', label: 'Lower cave', condition: [{ type: 'constant', value: false }] },
         { id: 'other', groupId: 'elsewhere', label: 'Cold cave' },
         { id: 'name-only', groupId: 'names', label: 'Old', labelVariants: [{ label: 'New', condition: predicate('name') }] }],
     overlays: [{ id: 'surface' }, { id: 'first-image', layerId: 'first' },
-        { id: 'second-image', layerId: 'second', condition: { op: 'constant', value: false } }, { id: 'other-image', layerId: 'other' }],
+        { id: 'second-image', layerId: 'second', condition: [{ type: 'constant', value: false }] }, { id: 'other-image', layerId: 'other' }],
     markers: [], regions: [], maskConditions: groups,
     maskGroups: [{ id: 'chosen', overlayIds: ['surface'], conditionIds: ['clicked'] }],
     states: [{ id: 'name', taskCondition: rename }],
@@ -41,7 +41,7 @@ assert.equal(unique_map_conditions([count, { ...count }, { ...count, value: 2 }]
 // Predicate keys may be nested; unbound exported choices remain explicit and
 // are never converted into invented task identities or mask-index controls.
 const explicit = { ...scene, layers: [{ id: 'plain', groupId: 'plain', label: 'Old', labelVariants: [
-    { label: 'New', condition: { op: 'all', args: [predicate('manual'), predicate('name'), predicate('preview-first-floor')] } },
+    { label: 'New', condition: [...predicate('manual'), ...predicate('name'), 'and', ...predicate('preview-first-floor'), 'and'] },
 ] }], states: [...scene.states, { id: 'manual', label: 'Recorded choice', options: [{ id: 'on', label: 'On' }] },
     { id: 'preview-first-floor', label: 'Image preview' }] };
 const explicitScope = map_condition_scope(explicit, '', 'plain');
@@ -53,7 +53,7 @@ assert.deepEqual(explicitScope.choices.map(choice => choice.id), ['manual']);
 const globalChoice = { id: 'boundary', label: 'Boundary', options: [{ id: 'fulfilled', label: 'Visible' }] };
 const globalScene = { ...scene, layers: [], overlays: [], maskGroups: [], maskConditions: [],
     markers: [{id: 'global-label', labelVariants: [{label: 'New', condition: predicate('name')}]}],
-    regions: [{id: 'boundary', condition: {op: 'all', args: [predicate('boundary'), predicate('name')]}}],
+    regions: [{id: 'boundary', condition: [...predicate('boundary'), ...predicate('name'), 'and']}],
     states: [...scene.states, globalChoice, {id: 'unused', options: []}],
 };
 const globalScope = map_condition_scope(globalScene, '', '');

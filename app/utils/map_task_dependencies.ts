@@ -1,6 +1,5 @@
 import { isMapTaskDependencies, type MapTaskDependencies, type MapTaskStep } from '@inteyvat-wiki/wiki-contracts/map';
-import type { TaskCondition, TaskState, TaskStepCondition } from '@inteyvat-wiki/wiki-contracts/task';
-import type { TaskConditionValues } from './task_condition';
+import { isConditionStepState, type ConditionStepState, type ConditionValues, type InputCondition, type StepCondition } from '@inteyvat-wiki/wiki-contracts/condition';
 
 const key = (step: MapTaskStep) => `${step.task}:${step.step}`;
 
@@ -38,14 +37,14 @@ export function create_map_task_order(data: MapTaskDependencies, steps: MapTaskS
 }
 
 /** List prerequisite controls first, retaining every predicate of a shared control. */
-export function sort_map_task_conditions(conditions: TaskCondition[], data?: MapTaskDependencies): TaskCondition[] {
-    const groups = new Map<string, TaskCondition[]>();
+export function sort_map_task_conditions(conditions: InputCondition[], data?: MapTaskDependencies): InputCondition[] {
+    const groups = new Map<string, InputCondition[]>();
     for (const condition of conditions) {
         const group = groups.get(condition.id) || [];
         group.push(condition); groups.set(condition.id, group);
     }
     const entries = [...groups.values()].map(conditions => ({ conditions,
-        step: conditions.find((condition): condition is TaskStepCondition & { task: string } =>
+        step: conditions.find((condition): condition is StepCondition & { task: string } =>
             condition.type === 'step' && condition.task !== null),
     }));
     const order = create_map_task_order(data || { schema: 1, sameTaskOrder: 'ascending', edges: [] },
@@ -53,7 +52,7 @@ export function sort_map_task_conditions(conditions: TaskCondition[], data?: Map
     const pending = new Set(entries.map((_, index) => index));
     const predecessors = entries.map(entry => new Set(entries.flatMap((other, index) =>
         entry.step && other.step && order.precedes(other.step, entry.step) ? [index] : [])));
-    const result: TaskCondition[] = [];
+    const result: InputCondition[] = [];
     while (pending.size) {
         // A comparator cannot sort a partial order reliably. Pick the first ready
         // control instead; unseen intermediate steps still contribute dependencies.
@@ -65,13 +64,13 @@ export function sort_map_task_conditions(conditions: TaskCondition[], data?: Map
 }
 
 /** Apply an explicit map-control edit once; propagated values do not trigger further edits. */
-export function set_map_condition_value(conditions: TaskCondition[], input: TaskConditionValues,
-    id: string, value: TaskConditionValues[string], data?: MapTaskDependencies): TaskConditionValues {
+export function set_map_condition_value(conditions: InputCondition[], input: ConditionValues,
+    id: string, value: ConditionValues[string], data?: MapTaskDependencies): ConditionValues {
     const values = { ...input };
     if (value === undefined) delete values[id];
     else values[id] = value;
-    if (typeof value !== 'string' || !['unstarted', 'ongoing', 'finished', 'failed'].includes(value)) return values;
-    const steps = conditions.filter((condition): condition is TaskStepCondition & { task: string } =>
+    if (!isConditionStepState(value)) return values;
+    const steps = conditions.filter((condition): condition is StepCondition & { task: string } =>
         condition.type === 'step' && condition.task !== null);
     const selected = steps.find(condition => condition.id === id);
     if (!selected) return values;
@@ -85,21 +84,20 @@ export function set_map_condition_value(conditions: TaskCondition[], input: Task
 }
 
 /** Apply the maintained dependency convention without persisting inferred choices. */
-export function resolve_map_task_conditions(data: MapTaskDependencies, conditions: TaskCondition[], input: TaskConditionValues) {
-    const steps = conditions.filter((condition): condition is TaskStepCondition & { task: string } => condition.type === 'step' && condition.task !== null);
+export function resolve_map_task_conditions(data: MapTaskDependencies, conditions: InputCondition[], input: ConditionValues) {
+    const steps = conditions.filter((condition): condition is StepCondition & { task: string } => condition.type === 'step' && condition.task !== null);
     const identities = steps.map(condition => ({ task: condition.task!, step: condition.step }));
     const order = create_map_task_order(data, identities), aliases = new Map<string, string[]>();
     for (const condition of steps) {
         const id = key({ task: condition.task!, step: condition.step });
         const list = aliases.get(id) || []; if (!list.includes(condition.id)) list.push(condition.id); aliases.set(id, list);
     }
-    const explicit = new Map<string, Set<TaskState>>();
+    const explicit = new Map<string, Set<ConditionStepState>>();
     for (const [identity, ids] of aliases) {
-        const selected = new Set(ids.map(id => input[id]).filter((v): v is TaskState =>
-            typeof v === 'string' && ['unstarted', 'ongoing', 'finished', 'failed'].includes(v)));
+        const selected = new Set(ids.map(id => input[id]).filter(isConditionStepState));
         if (selected.size) explicit.set(identity, selected);
     }
-    function completed_predecessors(condition: TaskStepCondition & { task: string }, state: TaskState) {
+    function completed_predecessors(condition: StepCondition & { task: string }, state: ConditionStepState) {
         const before = order.ancestors(condition);
         if (state === 'finished') return before;
         if (state === 'unstarted') return new Set<string>();

@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { Translation as I18nT } from 'vue-i18n';
 import { active_search_traveller } from '~/utils/settings';
-import { SEARCH_NAME_TOKENS } from '~~/shared/search';
+import { SEARCH_NAME_TOKENS } from '@inteyvat-wiki/wiki-contracts/api';
 defineProps<{site?:boolean;regex?:boolean}>();
 </script>
 

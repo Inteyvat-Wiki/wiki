@@ -5,6 +5,3 @@ export const navigation_groups = [
     { id: 'library', items: ['travel-log', 'book', 'readable'] },
     { id: 'features', items: ['serenitea', 'tcg', 'miliastra', 'misc'] },
 ] as const;
-
-type NavigationItem = typeof navigation_groups[number]['items'][number];
-export const navigation_items = navigation_groups.flatMap<NavigationItem>(group => group.items);

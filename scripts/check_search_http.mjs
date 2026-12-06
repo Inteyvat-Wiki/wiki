@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomBytes } from 'node:crypto';
-import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/registry';
+import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/api';
 
 const entry = path.resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '.output/server/index.mjs');
 assert.ok(fs.existsSync(entry),'Build the production server first');

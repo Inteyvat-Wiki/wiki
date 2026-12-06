@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Character } from '~/types/character';
+import type { CharacterDisplayResponse as Character } from '@inteyvat-wiki/wiki-contracts/api';
 import Sparkle from '~/assets/icons/sparkle.svg';
 import { StarFilled } from '@element-plus/icons-vue';
 

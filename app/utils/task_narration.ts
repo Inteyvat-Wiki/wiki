@@ -1,4 +1,5 @@
-import type { TaskBubble, TaskBubbleSubtitle, TaskNarration } from '../types/travel_log';
+import type { TaskBubble, TaskNarration } from '@inteyvat-wiki/wiki-contracts/task';
+import type { TaskBubbleSubtitle } from '../types/travel_log';
 import { evaluate_task_conditions, type TaskConditionValues } from './task_condition';
 import type { TaskFlow } from './task_flow';
 
@@ -45,7 +46,7 @@ export function get_step_bubbles(
     const subtitles: Record<string, TaskBubbleSubtitle> = {};
     for (const [key, bubble] of Object.entries(bubbles)) {
         if (bubble.action !== 'create' && bubble.action !== 'trigger') continue;
-        subtitles[key] = { type: 'speech_bubble', step: bubble.step, event: bubble.event, source: bubble.source,
+        subtitles[key] = { type: 'speech_bubble', step: bubble.step, event: bubble.event,
             conditions: bubble.conditions, delay: bubble.delay, delay_unknown: bubble.delay_unknown,
             after: bubble.after, dialogs: { 1: bubble.dialog } };
     }

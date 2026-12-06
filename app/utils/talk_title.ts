@@ -1,4 +1,4 @@
-import type { TaskTalk } from '../types/travel_log';
+import type { TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 
 export function get_talk_first_line(talk: TaskTalk & { title?: string }): string {
     // NPC/archive titles come from the source initDialog (the menu prompt).

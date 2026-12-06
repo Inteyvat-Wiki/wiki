@@ -58,8 +58,9 @@
 </template>
 
 <script setup lang="ts">
-import type { TaskOperation, TaskItemOperation } from '~/types/travel_log';
-import { INLINE_LINK_CATEGORIES, inline_link_category } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import type { TaskOperation, TaskItemOperation } from '@inteyvat-wiki/wiki-contracts/task';
+import { inline_link_category } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { inline_entry_path } from '~~/shared/page_routes';
 import type { TaskItemPage } from '@inteyvat-wiki/wiki-contracts/task';
 
 const props = defineProps<{ operations?: TaskOperation[] }>();
@@ -69,7 +70,7 @@ const item_operations = computed(() => (props.operations || [])
 function item_link(page: TaskItemPage) {
     const category = inline_link_category(page.category);
     if (!category) throw new Error(`Unsupported item page category: ${page.category}`);
-    return `${INLINE_LINK_CATEGORIES[category].path}/${page.id}`;
+    return inline_entry_path(category, page.id);
 }
 </script>
 

@@ -19,7 +19,7 @@
                 </el-descriptions>
             </el-card>
             <el-text class="npc-description" type="info">{{ $t('travel-log.npc_description') }}</el-text>
-            <npc-dialogue-workspace ref="dialogue_workspace" :npc="npc" show-related-task class="npc-workspace" />
+            <npc-dialogue-workspace ref="dialogue_workspace" :npc="npc" :identity="id" show-related-task class="npc-workspace" />
         </el-main>
     </el-container>
 </template>

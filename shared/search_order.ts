@@ -1,4 +1,4 @@
-import type { FieldMatch, HitPath, SearchKind } from './search';
+import type { FieldMatch, HitPath, SearchKind } from '@inteyvat-wiki/wiki-contracts/api';
 
 export type LocatedField = {kind:SearchKind; id:string; key:string; path:HitPath; text:string; points:FieldMatch[]};
 export type HitDoc<F extends LocatedField=LocatedField> = {kind:SearchKind; id:string; fields:F[]};

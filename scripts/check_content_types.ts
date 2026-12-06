@@ -1,25 +1,45 @@
 import { read_object, read_pages } from '../server/utils/page';
 import { read_common, read_lang } from '../server/utils/read';
-import { get_content_item, get_content_pages, get_archive_item, getCharacter } from '../app/utils/api';
+import { get_content_item, get_content_pages, get_archive_item, getCharacter, getWeapon, get_map_record, get_map_scene } from '../app/utils/api';
 import { create_archive_processor } from '../server/utils/archive';
-import type { ExportDocument, DisplayResponse, ContentPages } from '@inteyvat-wiki/wiki-contracts/registry';
+import type { ExportDocument, ExportPage, LocalizedDocument, LocalizedPages } from '@inteyvat-wiki/wiki-contracts/export';
+import type { DisplayResponse, ContentPages, FieldMatch, MapCataloguePageDisplayResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import type { ArchiveItem, ArchivePage } from '@inteyvat-wiki/wiki-contracts/archive';
 import type { LoadingSituation, MiscItem } from '@inteyvat-wiki/wiki-contracts/misc';
-import type { OutfitItem, OutfitPages } from '@inteyvat-wiki/wiki-contracts/outfit';
 
 // Compile-only: do not import this file in the runtime suite.
-async function contracts() {
-    const raw: ExportDocument<'character'> = await read_object('character', 'amber', 'en');
-    const pages: ContentPages<'weapon'> = await read_pages('weapon', 'en');
-    const display: DisplayResponse<'character'> = await getCharacter('amber');
+async function contracts(wire: ExportDocument<'character'>, wirePage: ExportPage<'chapter_group'>, catalogue: MapCataloguePageDisplayResponse) {
+    const raw: LocalizedDocument<'character'> = await read_object('character', 'amber', 'en');
+    const pages: LocalizedPages<'weapon'> = await read_pages('weapon', 'en');
+    const display = await getCharacter('amber');
     const card: DisplayResponse<'tcg'> = await get_archive_item('tcg', 'card-a');
     const clientPages: ContentPages<'task'> = await get_content_pages('task');
-    const outfit: OutfitItem = await get_content_item('outfit', 'glider-wings');
-    const outfits: OutfitPages = await read_pages('outfit', 'en');
+    const weapon = await getWeapon('bow');
+    const hits: FieldMatch[] | undefined = display.matches;
+    const label: string = raw.info[0]!.title;
+    const chapterLabel: string = (await read_pages('chapter_group', 'en'))[0]!.name;
+    // @ts-expect-error unresolved disk labels need localization first
+    const unresolvedLabel: string = wire.info[0]!.title;
+    // @ts-expect-error chapter_group page names can be export messages on disk
+    const unresolvedPageName: string = wirePage.name;
+    // @ts-expect-error a character response has resolved detail rows, not skill parameters
+    display.skills[0]!.params;
+    // @ts-expect-error a weapon response has resolved description text, not refinement parameters
+    weapon.effect?.values;
+    const recordHits: FieldMatch[] | undefined = (await get_map_record('place'))?.matches;
+    const nestedHits: FieldMatch[] | undefined = catalogue.items[0]?.matches;
+    // @ts-expect-error the matching record, not its enclosing page, owns the hit paths
+    catalogue.match_paths;
+    const sceneHits: FieldMatch[] | undefined = (await get_map_scene('teyvat')).matches;
+    // @ts-expect-error content directory rows do not expose detail search hits
+    clientPages[0]!.matches;
+    void [hits, label, chapterLabel, unresolvedLabel, unresolvedPageName, recordHits, nestedHits, sceneHits];
+    const outfit: DisplayResponse<'outfit'> = await get_content_item('outfit', 'glider-wings');
+    const outfits: LocalizedPages<'outfit'> = await read_pages('outfit', 'en');
     // @ts-expect-error Outfit is not an archive/misc record.
     const wrongOutfit: MiscItem = outfit;
     // @ts-expect-error Unknown raw discriminants cannot enter outfit pages.
-    const rawOutfitType: OutfitPages[number]['type'] = 'FLYCLOAK';
+    const rawOutfitType: ContentPages<'outfit'>[number]['type'] = 'FLYCLOAK';
     void [outfits, wrongOutfit, rawOutfitType];
     // @ts-expect-error result is selected by category, not by the caller's requested type
     await read_object<DisplayResponse<'character'>>('character', 'amber', 'en');
@@ -27,7 +47,7 @@ async function contracts() {
     await read_pages('map', 'en');
     // @ts-expect-error directories and HTTP URL segments are different namespaces
     await read_object('quest-item', 'a', 'en');
-    // @ts-expect-error character exports have unresolved skill details
+    // @ts-expect-error localized characters still have unresolved skill details
     const wrongDisplay: DisplayResponse<'character'> = raw;
     // @ts-expect-error category-specific page result cannot be forged
     const wrongPages: ContentPages<'character'> = await read_pages('weapon', 'en');

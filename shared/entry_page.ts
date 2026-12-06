@@ -2,9 +2,8 @@ import type { PageDataTrait } from '@inteyvat-wiki/wiki-contracts/common';
 import type { EntrySection } from './archive_display';
 
 type PageItem = { name: string; description: string; sections: EntrySection[];
-    images: { name: string; url: string | null; kind?: string }[];
-    relations: { category: string; id: string; name: string; role: string }[];
-    source: { table: string; id: string; hashes: string[]; references?: string[] } };
+    images: { url: string | null; kind?: string }[];
+    relations: { category: string; id: string; name: string; role: string }[] };
 
 /** Combine display content only. Exported item records retain their original identities. */
 export function merge_entry_page<T extends PageItem>(page: PageDataTrait, items: T[]): T {
@@ -25,17 +24,21 @@ export function merge_entry_page<T extends PageItem>(page: PageDataTrait, items:
                 kind: stages ? 'achievement_stage' : 'hall_description', text: item.description }, ...item.sections,
         ]),
         images: stages ? first.images : items.flatMap(item => item.images),
-        source: { ...first.source, hashes: [...new Set(items.flatMap(item => item.source.hashes))],
-            references: [...new Set(items.flatMap(item => [...(item.source.references || []), `${item.source.table}:${item.source.id}`]))] },
     };
 }
 
-export function resolve_page_relations<T extends PageItem>(item: T, pages: PageDataTrait[], category: string): T {
+type Relation = PageItem['relations'][number];
+export function resolve_page_relations<T extends PageItem>(item: T, pages: PageDataTrait[], category: string,
+    inherit?: (target: Relation, source: Relation) => void): T {
     const index = new Map(pages.map(page => [page.id, page]));
     const seen = new Set<string>();
-    const relations = item.relations.map(relation => ({ ...relation,
-        id: relation.category === category ? index.get(relation.id)?.group?.id || relation.id : relation.id,
-    })).filter(relation => {
+    const relations = item.relations.map(relation => {
+        const id = relation.category === category ? index.get(relation.id)?.group?.id || relation.id : relation.id;
+        if (id === relation.id) return relation;
+        const target = { ...relation, id };
+        inherit?.(target, relation);
+        return target;
+    }).filter(relation => {
         const key = `${relation.category}:${relation.role}:${relation.id}`;
         if (seen.has(key)) return false;
         seen.add(key); return true;

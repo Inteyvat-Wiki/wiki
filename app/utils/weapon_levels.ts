@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue';
-import type { Weapon } from '../types/weapon';
+import type { WeaponDisplayResponse as Weapon } from '@inteyvat-wiki/wiki-contracts/api';
 
 export function use_weapon_levels(base: () => Weapon['stats']['base']) {
     const stages = computed(() => base().flatMap((row, ascension) => {

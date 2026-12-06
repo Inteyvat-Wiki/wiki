@@ -2,11 +2,11 @@
     <el-radio-group v-if="segment.candidate_keys.length > 1" :model-value="segment.talk_key"
         class="talk-flow-options" @update:model-value="select">
         <el-radio v-for="key in segment.candidate_keys" :key="key" :value="key" border>
-            <inline-text v-if="segment.selector_type === 'successor'" :text="get_first_line(talks[key]!)" />
+            <inline-text v-if="segment.selector_type === 'successor'" :text="get_first_line(talks[key]!)" :source="title_source(talks[key]!)" />
             <template v-else>
                 <inline-text :text="get_title(talks[key]!)" />
                 <el-text v-if="get_description(key)" type="info" size="small">
-                    <inline-text :text="get_description(key)" />
+                    <inline-text :text="get_description(key)" :source="title_source(talks[key]!)" />
                 </el-text>
             </template>
         </el-radio>
@@ -14,11 +14,13 @@
 </template>
 
 <script setup lang="ts">
-import type { TaskTalk } from '~/types/travel_log';
+import type { TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 import type { TaskFlowSegment } from '~/utils/task_flow';
 import { get_talk_first_line } from '~/utils/talk_title';
+import type { SearchField } from '~/utils/page_search';
 
-const props = defineProps<{ talks: Record<string, TaskTalk>, segment: TaskFlowSegment }>();
+type TitledTalk = TaskTalk & { title?: string };
+const props = defineProps<{ talks: Record<string, TitledTalk>, segment: TaskFlowSegment }>();
 const emit = defineEmits<{ select: [key: string, value: number] }>();
 
 function get_title(talk: TaskTalk) {
@@ -27,6 +29,10 @@ function get_title(talk: TaskTalk) {
 
 function get_first_line(talk: TaskTalk) {
     return get_talk_first_line(talk) || get_title(talk);
+}
+
+function title_source(talk: TitledTalk): SearchField | undefined {
+    return talk.title ? [talk, 'title'] : undefined;
 }
 
 function get_description(key: number) {

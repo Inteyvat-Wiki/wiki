@@ -92,16 +92,17 @@
 
 <script setup lang="ts">
 import { map_layer_label, map_visible, valid_map_selections, valid_map_condition_values, map_group_centers, map_nearest_group, map_area_bounds } from '~~/shared/map_display';
-import type { TaskConditionValues } from '~/utils/task_condition';
+import type { ConditionValues } from '@inteyvat-wiki/wiki-contracts/condition';
 import { resolve_map_mask_previews } from '~/utils/map_mask_conditions';
 import { map_condition_scope } from '~/utils/map_condition_scope';
 import { map_height_hits } from '~~/shared/map_heights';
 import { resolve_map_location, map_location_position, map_place_marker } from '~~/shared/map_location';
 import { route_session, hit_position, search_page_key } from '~/utils/page_search';
-import type { MapArea, MapCoordinate, MapMarker, MapRegion, MapScene, MapSceneIndex, MapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/map';
+import type { MapArea, MapCoordinate, MapMarker, MapRegion } from '@inteyvat-wiki/wiki-contracts/map';
+import type { MapSceneDisplayResponse, MapSceneIndexDisplayResponse, MapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/api';
 const { locale } = useI18n();
 const route = useRoute(), router = useRouter();
-const index = ref<MapSceneIndex>(), scene = shallowRef<MapScene>();
+const index = ref<MapSceneIndexDisplayResponse>(), scene = shallowRef<MapSceneDisplayResponse>();
 const location_request = computed(() => index.value ? resolve_map_location(route.query, index.value.scenes) : { location: null, invalid: false });
 const location_point = shallowRef<MapCoordinate | null>(null);
 const missing_place = computed(() => {
@@ -110,7 +111,7 @@ const missing_place = computed(() => {
 });
 const task_dependencies = shallowRef<MapTaskDependencies>();
 const scene_id = ref('teyvat'), selections = ref<Record<string, string>>({}), layer = ref(''), target = ref<MapCoordinate | null>(null);
-const target_bounds = ref<MapScene['bounds'] | null>(null);
+const target_bounds = ref<MapSceneDisplayResponse['bounds'] | null>(null);
 const view_center = ref<MapCoordinate | null>(null);
 const show_heights = ref(false), height_point = ref<MapCoordinate | null>(null), height_radius = ref(100), height_levels = ref<number[]>([1, 2]), height_selected = ref('');
 const height_hits = computed(() => scene.value && height_point.value ? map_height_hits(scene.value.areas || [], height_point.value, height_radius.value, height_levels.value) : []);
@@ -137,7 +138,7 @@ watch(layer, () => {
 watch(show_condition_details, open => { if (!open) selected_mask_id.value = ''; });
 const search = ref(''), record_id = ref('');
 const record_image = computed(() => scene.value?.markers.find(marker => marker.recordId === record_id.value && marker.image)?.image);
-const condition_values = ref<TaskConditionValues>({});
+const condition_values = ref<ConditionValues>({});
 const display_states = computed(() => resolve_map_mask_previews(scene.value?.maskConditions, selections.value, condition_values.value, task_dependencies.value, scene.value?.states).states);
 let request = 0;
 const state_key = () => `wiki-map-states-v1:${scene_id.value}`;

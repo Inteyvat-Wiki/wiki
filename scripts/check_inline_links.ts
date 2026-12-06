@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { INLINE_LINK_CATEGORIES, inline_link_text, inline_map_link_text, map_location_path, parse_inline_links, is_inline_link_id } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { inline_link_text, inline_map_link_text, parse_inline_links, is_inline_link_id } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { ENTRY_PAGE_ROUTES, inline_entry_path, map_location_path, map_place_path } from '../shared/page_routes';
 import { entry_relation_path } from '../shared/archive_display';
 import { archive_relation_path } from '../shared/archive';
 
 for (const category of ['serenitea', 'tcg', 'miliastra', 'misc'] as const) {
-    assert.equal(INLINE_LINK_CATEGORIES[category].path, `/${category}`);
+    assert.equal(ENTRY_PAGE_ROUTES[category], `/${category}`);
     for (const lang of ['zh_hans', 'en']) {
         const pages = JSON.parse(fs.readFileSync(`data/${lang}/${category}/pages.json`, 'utf8'));
         for (const page of pages) {
@@ -32,11 +33,19 @@ const mapText = inline_map_link_text('teyvat', -100.5, 200)!;
 const mapToken = parse_inline_links(mapText)[0];
 assert(mapToken && typeof mapToken === 'object' && mapToken.category === 'map');
 assert.equal(map_location_path(mapToken), '/map?scene=teyvat&x=-100.5&z=200');
+assert.equal(map_location_path({scene:'../escape', x:1, z:2}), null);
+assert.equal(map_place_path('point-3-1'), '/map?place=point-3-1');
+assert.equal(map_place_path('../escape'), null);
+assert.equal(inline_entry_path('chapter-group', 'chapter-v1.x'), '/travel-log/chapter/chapter-v1.x');
+assert.equal(inline_entry_path('quest-item', 'quest-item'), '/travel-log/quest-item/quest-item');
+for (const prefix of Object.values(ENTRY_PAGE_ROUTES)) {
+    assert(fs.readdirSync(`app/pages${prefix}`).some(file => /^\[(?:name|id)\]\.vue$/.test(file)), prefix);
+}
 assert.equal(inline_link_text('map', 'teyvat'), null, 'Map locations cannot go through the content lookup API');
 for (const component of ['ArchiveDetail', 'MiscDetail']) {
     const template = fs.readFileSync(`app/components/${component}.vue`, 'utf8');
     const relations = template.match(/<el-space wrap class="relation-links">[\s\S]*?<\/el-space>/)?.[0];
-    assert(relations?.includes('inline_link_text(relation.category, relation.id'));
+    assert(relations?.includes('<EntryNameLink') && relations.includes(`:source="[relation, 'name']"`));
     assert(!relations?.includes('NuxtLink') && !relations?.includes('el-tag'), 'relations must use the common inline-link renderer');
 }
 console.log('Common inline links: bilingual IDs in all four categories, aliases, version IDs, unsafe input and relation renderers passed.');

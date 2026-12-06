@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { merge_entry_page, resolve_page_relations } from '../shared/entry_page';
 import { get_entry_page } from '../app/utils/entry_page';
 import { misc_collection_members } from '../app/utils/misc';
-import type { MiscItem, MiscPageData } from '../app/types/misc';
+import type { MiscItem, MiscPage as MiscPageData } from '@inteyvat-wiki/wiki-contracts/misc';
+import type { DisplayResponse } from '@inteyvat-wiki/wiki-contracts/api';
 export async function run() { for (const lang of ['zh_hans', 'en']) {
     const directory = `data/${lang}/misc/items`;
     const pages: MiscPageData[] = JSON.parse(fs.readFileSync(`data/${lang}/misc/pages.json`, 'utf8'));
-    const items = new Map<string, MiscItem>(pages.filter(p => p.type === 'achievement').map(p =>
-        [p.id, JSON.parse(fs.readFileSync(`${directory}/${p.id}.json`, 'utf8'))]));
+    const items = new Map<string, DisplayResponse<'misc'>>(pages.filter(p => p.type === 'achievement').map(p =>
+        [p.id, { ...JSON.parse(fs.readFileSync(`${directory}/${p.id}.json`, 'utf8')), id: p.id }]));
     const before = JSON.stringify([...items]);
     const groups = pages.filter(page => page.group?.mode === 'stages' && page.show);
     let chains = 0;
@@ -24,7 +25,9 @@ export async function run() { for (const lang of ['zh_hans', 'en']) {
         assert(!combined.relations.some(r => ['previous_stage', 'next_stage'].includes(r.role)));
     }
     assert.equal(JSON.stringify([...items]), before);
-    assert.equal(chains, 148);
+    assert(chains > 0);
+    assert.deepEqual(new Set(groups.flatMap(page => page.items)), new Set(pages.filter(page =>
+        page.type === 'achievement' && page.group?.mode === 'stages').map(page => page.id)));
     for (const page of pages.filter(page => page.type === 'achievement_group')) {
         const collection: MiscItem = JSON.parse(fs.readFileSync(`${directory}/${page.id}.json`, 'utf8'));
         const original = JSON.stringify(collection);

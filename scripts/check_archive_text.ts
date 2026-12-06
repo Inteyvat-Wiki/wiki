@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { create_archive_processor } from '../server/utils/archive';
 import { parse_settings } from '../server/utils/settings';
-import type { ArchiveItem } from '../app/types/archive';
-import { archive_images, archive_detail_images, archive_images_enabled, is_serenitea_companion } from '../shared/archive';
+import type { ArchiveItem } from '@inteyvat-wiki/wiki-contracts/archive';
+import { archive_detail_images, archive_title_image, archive_images_enabled, is_serenitea_companion } from '../shared/archive';
+import { display_images } from '../shared/archive_display';
 
 const settings = parse_settings(JSON.stringify({ traveller: 'aether', traveller_name: 'Traveler' }));
 const t = (key: string) => key;
@@ -16,10 +17,9 @@ assert.equal(page.description, expected);
 const source: ArchiveItem = {
     name: raw, type: 'stage', description: raw, sections: [{ title: raw, text: raw }],
     relations: [{ category: 'tcg', id: 'sample', name: raw, role: 'player' }], images: [], entry_talks: [1],
-    source: { table: 'sample', id: '1', hashes: [] },
     classifications: [{ id: '9001', group_id: '16', group_name: raw, name: raw }],
     card_type: { id: 'event', name: raw }, tags: [{ id: 'food', name: raw, hidden: true }],
-    talks: { 1: { source_id: 1, title: raw, priority: 0, begin_way: null, next_talks: [],
+    talks: { 1: { title: raw, priority: 0, begin_way: null, next_talks: [],
         trigger_ids: [], conditions: [], objects: [raw], trigger_points: [],
         dialogs: { 1: { content: raw, speaker: raw, role: 'npc', next_dialogs: [] } } } },
 };
@@ -52,9 +52,15 @@ assert.equal((nested.description.match(/<span\b/g) || []).length, 2);
 assert.equal((nested.description.match(/<\/span>/g) || []).length, 2);
 assert(!/<\/?color\b/i.test(nested.description));
 const pictures = [{url:'/images/one.png',kind:'card'}, {url:'/images/one.png',kind:'icon'},
-    {url:null}, {url:'/images/atlas.png',kind:'card_view:spinePrefab'}, {url:'/images/two.png',kind:'preview'}];
-assert.deepEqual(archive_images(pictures).map(image => image.url), ['/images/one.png', '/images/two.png']);
-assert.equal(pictures.length, 5, 'gallery filtering must not mutate source references');
+    {url:null}, {url:'/images/resource.txt'}, {url:'/images/two.png',kind:'preview'}, {url:'/images/icon.png',kind:'icon'}];
+const original_pictures = structuredClone(pictures);
+const card_gallery = archive_detail_images('tcg', 'card', pictures);
+assert.deepEqual(card_gallery, display_images(pictures));
+assert.deepEqual(card_gallery.map(image => image.url), ['/images/one.png', '/images/two.png', '/images/icon.png']);
+assert.deepEqual(pictures, original_pictures, 'gallery filtering must not mutate source references');
+assert.equal(archive_title_image('tcg', 'player', [
+    { url: '/images/metadata.txt', kind: 'player' }, { url: '/images/avatar.png', kind: 'player' },
+])?.url, '/images/avatar.png');
 const faces = [
     { url: '/images/card.png', kind: 'card' },
 ];

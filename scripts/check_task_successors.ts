@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { build_task_flow } from '../app/utils/task_flow';
-import type { TaskTalk, TaskStep } from '../app/types/travel_log';
+import type { TaskTalk, TaskStep } from '@inteyvat-wiki/wiki-contracts/task';
 
 const talk = (text: string, next_talks: number[] = [], extra: Partial<TaskTalk> = {}): TaskTalk => ({
     priority: 0, begin_way: 'auto', trigger_ids: [], trigger_points: [], objects: [], conditions: [], next_talks,

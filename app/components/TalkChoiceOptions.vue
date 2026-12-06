@@ -12,7 +12,7 @@
 
 <script setup lang="ts">
 import { Check } from '@element-plus/icons-vue';
-import type { TaskTalk } from '~/types/travel_log';
+import type { TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 
 defineProps<{
     options: { key: number, dialog: TaskTalk['dialogs'][string] }[],

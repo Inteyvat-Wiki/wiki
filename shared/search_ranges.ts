@@ -1,4 +1,4 @@
-import type { SearchRange } from './search';
+import type { SearchRange } from '@inteyvat-wiki/wiki-contracts/api';
 
 export const normalize_text = (s:string) => s.normalize('NFC').toLowerCase().replace(/\s+/gu,' ').trim();
 const clusters = new Intl.Segmenter(undefined,{granularity:'grapheme'});

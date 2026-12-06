@@ -17,13 +17,13 @@
 </template>
 
 <script setup lang="ts">
-import type { MapCatalogueItem } from '@inteyvat-wiki/wiki-contracts/map';
+import type { MapCatalogueItemDisplayResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import { parse_inline_links } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import { search_page_key } from '~/utils/page_search';
 
 const props = defineProps<{ recordId: string; image?: string }>();
 
-const item = ref<MapCatalogueItem>();
+const item = ref<MapCatalogueItemDisplayResponse>();
 const loading = ref(false);
 const failure = ref(false);
 const dungeonLink = computed(() => {

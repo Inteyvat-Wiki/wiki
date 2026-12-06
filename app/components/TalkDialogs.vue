@@ -9,7 +9,8 @@
 </template>
 
 <script setup lang="ts">
-import type { TalkDisplayMode, TaskCondition, TaskTalk } from '~/types/travel_log';
+import type { TalkDisplayMode } from '~/types/travel_log';
+import type { TaskCondition, TaskTalk } from '@inteyvat-wiki/wiki-contracts/task';
 import type { TaskConditionValues } from '~/utils/task_condition';
 import { build_task_flow, type TaskFlowSegment, type TaskFlowSelections } from '~/utils/task_flow';
 import DialogPath from '~/components/DialogPath.vue';

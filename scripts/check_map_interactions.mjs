@@ -5,7 +5,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.WIKI_TEST_PLAYWRIGHT
 const origin=process.argv[2] || 'http://localhost:4000';
 const bounds=[{x:-800,y:-800},{x:800,y:800}], image='/favicon-32x32.png';
 const detailImage='/images/map/cross-scene-entries/detail-test.png';
-const predicate={op:'selected',key:'chapter',values:['fulfilled']};
+const predicate=[{type:'selected',key:'chapter',values:['fulfilled']}];
 const scene={schema:1,id:'teyvat',label:'Map',bounds,issues:[],regions:[],
     areas:[{id:'area',recordId:'area',level:1,polygons:[],label:'Old name',description:'',
         labelVariants:[{label:'New name',condition:predicate,completionEvidence:'inferred'}]}],

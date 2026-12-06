@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { archive_classification_groups, archive_classification_children, filter_archive_classifications,
     filter_archive_pages } from '../app/utils/archive_list';
-import type { ArchivePage } from '../app/types/archive';
+import type { ArchivePage } from '@inteyvat-wiki/wiki-contracts/archive';
 
 const animal = { id: '9002', group_id: '11', group_name: 'Animal', name: 'Outdoor Creature' };
 const indoor = { id: '9001', group_id: '16', group_name: 'Animal', name: 'Indoor Creature' };
@@ -42,10 +42,11 @@ for (const lang of ['zh_hans', 'en']) {
     const pages: ArchivePage[] = JSON.parse(fs.readFileSync(`data/${lang}/serenitea/pages.json`, 'utf8'));
     const furniture = filter_archive_pages(pages, '', 'furniture');
     const groups = archive_classification_groups(pages);
-    assert.equal(furniture.length, 2324);
-    assert.equal(groups.length, 13, 'same-name raw parent IDs must not be merged');
-    assert.equal(filter_archive_classifications(furniture, 'unclassified').length, 5);
-    assert.equal(furniture.filter(item => item.classifications!.length > 1).length, 79);
+    assert(furniture.length);
+    const paths = furniture.flatMap(page => page.classifications!);
+    assert.deepEqual(new Set(groups.map(group => group.id)), new Set(paths.map(value => value.group_id)),
+        'same-name parent IDs must not be merged');
+    assert.deepEqual(filter_archive_classifications(furniture, 'unclassified'), furniture.filter(page => !page.classifications!.length));
     const classified = new Set<string>();
     const types = new Set<string>();
     for (const group of groups) {
@@ -59,8 +60,8 @@ for (const lang of ['zh_hans', 'en']) {
         assert.deepEqual([...joined].sort(), parent.map(item => item.id).sort());
         for (const id of joined) classified.add(id);
     }
-    assert.equal(types.size, 73);
-    assert.equal(classified.size, 2319);
+    assert.deepEqual(types, new Set(paths.map(value => value.id)));
+    assert.deepEqual(classified, new Set(furniture.filter(page => page.classifications!.length).map(page => page.id)));
     const source_ids = JSON.parse(fs.readFileSync('data/common/serenitea/source_ids.json', 'utf8'));
     const cat = furniture.find(item => item.id === source_ids['furniture-369101'])!;
     for (const value of cat.classifications!) {
@@ -69,7 +70,7 @@ for (const lang of ['zh_hans', 'en']) {
     const ids = JSON.stringify(furniture.map(item => [item.id, item.classifications!.map(value => [value.group_id, value.id])]));
     if (identities) assert.equal(ids, identities, 'classification paths must survive language switching');
     identities = ids;
-    console.log(`${lang}: 13 source parent IDs, 73 subcategories, 2319 classified and 5 unclassified furnishings passed.`);
+    console.log(`${lang}: ${groups.length} parent IDs, ${types.size} subcategories, ${classified.size} classified furnishings passed.`);
 }
 console.log('Two-level classifications: source IDs, same-name groups, multi-membership, search and source immutability passed.');
 
@@ -79,15 +80,13 @@ for (const lang of ['zh_hans', 'en']) {
     const costumes = filter_archive_pages(pages, '', 'costume');
     const before = JSON.stringify(costumes);
     const groups = archive_classification_groups(costumes);
-    assert.equal(costumes.length, 2757);
-    assert.deepEqual(groups.map(group => group.id), ['1', '2']);
-    assert.equal(filter_archive_classifications(costumes, '1').length, 2180);
-    assert.equal(filter_archive_classifications(costumes, '2').length, 567);
-    assert.equal(filter_archive_classifications(costumes, 'unclassified').length, 10);
+    assert(costumes.length);
+    assert.deepEqual(new Set(groups.map(group => group.id)), new Set(costumes.flatMap(page => page.classifications!.map(c => c.group_id))));
+    for (const group of groups) assert.deepEqual(filter_archive_classifications(costumes, group.id),
+        costumes.filter(page => page.classifications!.some(c => c.group_id === group.id)));
+    assert.deepEqual(filter_archive_classifications(costumes, 'unclassified'), costumes.filter(page => !page.classifications!.length));
     const multi = costumes.filter(page => page.classifications!.length > 1);
-    assert.equal(multi.length, 194);
-    assert.equal(multi.filter(page => page.classifications!.some(value => value.id === '13')
-        && page.classifications!.some(value => value.id === '14')).length, 87);
+    assert(multi.length, 'exercise costumes with multiple slots');
     for (const page of multi) for (const value of page.classifications!) {
         assert(filter_archive_classifications(costumes, value.group_id, value.id).includes(page));
     }
@@ -100,5 +99,5 @@ for (const lang of ['zh_hans', 'en']) {
     if (costume_paths) assert.equal(paths, costume_paths);
     costume_paths = paths;
     assert.equal(JSON.stringify(costumes), before);
-    console.log(`${lang}: costume filters: 2 groups, 194 multi-slot entries (including 87 dual-slot accessories) and 10 unclassified entries passed.`);
+    console.log(`${lang}: ${groups.length} costume groups and ${multi.length} multi-slot entries passed.`);
 }

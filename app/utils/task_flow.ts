@@ -1,8 +1,9 @@
 import type {
     Task, TaskCondition, TaskConditionToken, TaskDialog, TaskDialogNext,
     TaskItemOperation, TaskOperation, TaskStep, TaskTalk,
-} from '../types/travel_log';
-import { evaluate_task_conditions, type TaskConditionValues } from './task_condition';
+} from '@inteyvat-wiki/wiki-contracts/task';
+import { evaluateCondition } from '@inteyvat-wiki/wiki-contracts/condition';
+import { evaluate_task_conditions, missing_step_state, condition_input_key, type TaskConditionValues } from './task_condition';
 
 export type TaskFlowSelections = Record<string, number | undefined>;
 export type TaskFlowItem =
@@ -116,28 +117,30 @@ export function build_task_flow(options: {
                 ...(dialog.operations || []).map(operation => operation.conditions || []),
             ])];
         for (const condition of tokens.flatMap(get_operands)) {
-            const samples = condition_samples.get(condition.id) || [];
+            const samples = condition_samples.get(condition_input_key(condition)) || [];
             if (!samples.some(sample => JSON.stringify(sample) === JSON.stringify(condition))) samples.push(condition);
-            condition_samples.set(condition.id, samples);
+            condition_samples.set(condition_input_key(condition), samples);
         }
     }
     for (const condition of [...(step?.finish_conditions || []), ...(step?.fail_conditions || [])]) {
         if (typeof condition === 'string' || condition.type === 'talk') continue;
-        const samples = condition_samples.get(condition.id) || [];
+        const samples = condition_samples.get(condition_input_key(condition)) || [];
         if (!samples.some(sample => JSON.stringify(sample) === JSON.stringify(condition))) samples.push(condition);
-        condition_samples.set(condition.id, samples);
+        condition_samples.set(condition_input_key(condition), samples);
     }
 
     function evaluate(tokens: TaskConditionToken[] | undefined, state: TaskFlowState, register = false) {
         if (register) for (const condition of get_operands(tokens)) {
-            if (!state.assigned.has(condition.id)) initial_conditions.set(JSON.stringify(condition), condition);
+            if (!state.assigned.has(condition_input_key(condition))) initial_conditions.set(JSON.stringify(condition), condition);
         }
         const values = { ...state.values };
         for (const condition of get_operands(tokens)) if (values[condition.id] === undefined
-            && options.condition_defaults !== false) {
+            && options.condition_defaults !== false && !missing_step_state(condition)) {
             values[condition.id] = condition.type === 'step' ? 'finished' : condition.type === 'number' ? 0 : false;
         }
-        return !tokens?.length || evaluate_task_conditions(tokens, current_step, step_keys, values) === true;
+        if (!tokens?.length) return true;
+        return (step_keys.length ? evaluate_task_conditions(tokens, current_step, step_keys, values)
+            : evaluateCondition(tokens, { values })) === true;
     }
 
     function matches_end_conditions(tokens: TaskStep['finish_conditions'], state: TaskFlowState) {

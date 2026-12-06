@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue';
 import type { SearchSession, Occurrence } from './page_search';
 import type { Change, RevealPlan, SearchState, TaskHitInfo } from './task_search';
-import type { Task } from '../types/travel_log';
+import type { Task } from '@inteyvat-wiki/wiki-contracts/task';
 
 export type TaskSearchBridge={
     describe:(path:Occurrence['field']['path'])=>TaskHitInfo;

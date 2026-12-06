@@ -46,7 +46,8 @@
 </template>
 
 <script setup lang="ts">
-import type { TalkDisplayMode, TaskTalk, TaskNarration, TaskBubbleSubtitle } from '~/types/travel_log';
+import type { TalkDisplayMode, TaskBubbleSubtitle } from '~/types/travel_log';
+import type { TaskTalk, TaskNarration } from '@inteyvat-wiki/wiki-contracts/task';
 import type { TaskConditionValues } from '~/utils/task_condition';
 import { copy_dialog_text } from '~/utils/dialog_copy';
 import TalkDialogs from '~/components/TalkDialogs.vue';
@@ -66,7 +67,7 @@ const props = defineProps<{
     input_values?: TaskConditionValues,
 }>();
 defineEmits<{
-    initial_conditions: [conditions: import('~/types/travel_log').TaskCondition[]],
+    initial_conditions: [conditions: import('@inteyvat-wiki/wiki-contracts/task').TaskCondition[]],
     select: [key: string, value: number],
     'update:input_values': [value: TaskConditionValues],
 }>();
@@ -89,9 +90,9 @@ const dialog_talk = computed<TaskTalk>(() => 'objects' in props.talk ? props.tal
     objects: [], trigger_points: [], dialogs: props.talk.dialogs,
 });
 const dialog_segment = computed<TaskFlowSegment | undefined>(() => {
-    if (!is_subtitle.value || !('source' in props.talk)) return props.segment;
+    if (!('type' in props.talk)) return props.segment;
     return {
-        selector_key: props.talk.source, selector_type: 'successor', candidate_keys: [],
+        selector_key: body_id, selector_type: 'successor', candidate_keys: [],
         items: Object.entries(props.talk.dialogs).map(([key, dialog]) => ({ kind: 'dialog', key: Number(key), dialog })),
     };
 });

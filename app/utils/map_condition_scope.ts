@@ -1,8 +1,8 @@
-import type { MapMaskConditions, MapPredicate, MapScene, MapStateChoice } from '@inteyvat-wiki/wiki-contracts/map';
-import type { TaskCondition } from '@inteyvat-wiki/wiki-contracts/task';
+import { selectedConditions, type InputCondition } from '@inteyvat-wiki/wiki-contracts/condition';
+import type { MapDisplayCondition, MapMaskConditions, MapScene, MapStateChoice } from '@inteyvat-wiki/wiki-contracts/map';
 
 /** Remove identical predicates, retaining different states/ranges of one control. */
-export function unique_map_conditions(conditions: TaskCondition[]): TaskCondition[] {
+export function unique_map_conditions(conditions: InputCondition[]): InputCondition[] {
     const seen = new Set<string>();
     return conditions.filter(condition => {
         const key = JSON.stringify(Object.entries(condition).filter(([, value]) => value !== undefined).sort(([a], [b]) => a.localeCompare(b)));
@@ -15,7 +15,7 @@ export function unique_map_conditions(conditions: TaskCondition[]): TaskConditio
  * images and sibling floors. No name, raw ID or image-path inference belongs here.
  */
 export function map_condition_scope(scene: MapScene | undefined, maskId: string, layerId: string): {
-    groups: MapMaskConditions[]; conditions: TaskCondition[]; choices: MapStateChoice[];
+    groups: MapMaskConditions[]; conditions: InputCondition[]; choices: MapStateChoice[];
     inferredNames: Map<string, Array<{ from: string; to: string; step: number }>>;
 } {
     const inferredNames = new Map<string, Array<{ from: string; to: string; step: number }>>();
@@ -27,16 +27,16 @@ export function map_condition_scope(scene: MapScene | undefined, maskId: string,
     const overlayIds = new Set(selectedMask?.overlayIds || []);
     const maskOverlayIds = new Set((scene.maskGroups || []).flatMap(group => group.overlayIds));
     const groupIds = new Set(selectedMask?.conditionIds || []), keys = new Set<string>();
-    const predicate = (value?: MapPredicate) => {
-        if (value?.op === 'selected') keys.add(value.key);
-        else if (value?.op === 'all' || value?.op === 'any') value.args.forEach(predicate);
+    const predicate = (value?: MapDisplayCondition) => {
+        for (const { key } of selectedConditions(value)) keys.add(key);
     };
     const byChoice = new Map(scene.states.map(choice => [choice.id, choice.taskCondition]));
     const names = (feature: Pick<MapScene['markers'][number], 'label' | 'labelVariants'>) => {
         for (const variant of feature.labelVariants || []) {
             predicate(variant.condition);
-            if (variant.completionEvidence !== 'inferred' || variant.condition.op !== 'selected') continue;
-            const step = byChoice.get(variant.condition.key);
+            const [selected] = selectedConditions(variant.condition);
+            if (variant.completionEvidence !== 'inferred' || variant.condition.length !== 1 || !selected) continue;
+            const step = byChoice.get(selected.key);
             if (!step) continue;
             const id = step.id;
             const pairs = inferredNames.get(id) || [];

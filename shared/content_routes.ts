@@ -1,4 +1,4 @@
-import type { ContentCategory } from '@inteyvat-wiki/wiki-contracts/registry';
+import type { ContentCategory } from '@inteyvat-wiki/wiki-contracts/api';
 
 // Storage categories are not URL segments (e.g. quest_item / quest-item).
 // Explicit list paths also avoid guessing English plurals or archive nesting.

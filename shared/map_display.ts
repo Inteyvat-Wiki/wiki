@@ -1,17 +1,21 @@
-import { evaluateMapPredicate, type MapArea, type MapCoordinate, type MapOverlay, type MapPredicate, type MapScene, type MapStateChoice } from '@inteyvat-wiki/wiki-contracts/map';
-import type { TaskState } from '@inteyvat-wiki/wiki-contracts/task';
+import { conditionInputKey, evaluateCondition, isConditionStepState, type ConditionValues } from '@inteyvat-wiki/wiki-contracts/condition';
+import type { MapArea, MapCoordinate, MapDisplayCondition, MapOverlay, MapScene, MapStateChoice } from '@inteyvat-wiki/wiki-contracts/map';
 
-export function valid_map_condition_values(groups: MapScene['maskConditions'], stored: unknown, choices: MapScene['states'] = []): Record<string, TaskState | number | boolean | undefined> {
-    const result: Record<string, TaskState | number | boolean | undefined> = {};
+export function valid_map_condition_values(groups: MapScene['maskConditions'], stored: unknown, choices: MapScene['states'] = []): ConditionValues {
+    const result: Record<string, ConditionValues[string]> = {};
     const saved = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored as Record<string, unknown> : {};
     for (const token of [...(groups || []).flatMap(group => group.rules.flatMap(rule => rule.when)), ...choices.flatMap(choice => choice.taskCondition ? [choice.taskCondition] : [])]) {
         if (typeof token === 'string') continue;
-        const value = saved[token.id];
-        // All task controls start finished, including groups whose drawer has not been opened.
-        if (token.type === 'step') result[token.id] = 'finished';
-        if (token.type === 'number' && typeof value === 'number' && Number.isFinite(value)
-            || token.type === 'boolean' && typeof value === 'boolean'
-            || token.type === 'step' && typeof value === 'string' && ['unstarted','ongoing','finished','failed'].includes(value)) result[token.id]=value as TaskState | number | boolean;
+        const key = conditionInputKey(token);
+        const value = Object.hasOwn(saved, key) ? saved[key] : undefined;
+        if (token.type === 'step' && token.state !== undefined) {
+            // Actual step controls start finished even when the drawer has never been opened.
+            result[key] = isConditionStepState(value) ? value : 'finished';
+        } else if (token.type === 'number') {
+            if (typeof value === 'number' && Number.isFinite(value)) result[key] = value;
+        } else if (typeof value === 'boolean') {
+            result[key] = value;
+        }
     }
     return result;
 }
@@ -38,9 +42,9 @@ export function valid_map_selections(choices: MapStateChoice[], stored: unknown)
     }
     return result;
 }
-export function map_visible(condition: MapPredicate | undefined, values: Record<string, string>, include_unknown: boolean) {
-    const status = condition ? evaluateMapPredicate(condition, values) : true;
-    return status === true || (status === 'unknown' && include_unknown);
+export function map_visible(condition: MapDisplayCondition | undefined, values: Record<string, string>, include_unknown: boolean) {
+    const status = evaluateCondition(condition || [], { selections: values }, true);
+    return status === true || (status === undefined && include_unknown);
 }
 export function map_marker_visible_at_zoom(marker: MapScene['markers'][number], zoom: number): boolean {
     if (marker.minZoom !== undefined && zoom < marker.minZoom) return false;
@@ -53,7 +57,7 @@ export function map_marker_visible_at_zoom(marker: MapScene['markers'][number], 
 }
 type NamedFeature = Pick<MapScene['layers'][number], 'label' | 'labelVariants'>;
 export function map_label_source(feature: NamedFeature, states: Record<string, string>): { label: string } {
-    const matched = (feature.labelVariants || []).filter(variant => evaluateMapPredicate(variant.condition, states) === true);
+    const matched = (feature.labelVariants || []).filter(variant => evaluateCondition(variant.condition, { selections: states }) === true);
     return matched.length === 1 ? matched[0]! : feature;
 }
 export function map_layer_label(feature: NamedFeature, states: Record<string, string>): string {

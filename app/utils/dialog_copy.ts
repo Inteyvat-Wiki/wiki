@@ -1,4 +1,4 @@
-import type { TaskDialog } from '~/types/travel_log';
+import type { TaskDialog } from '@inteyvat-wiki/wiki-contracts/task';
 
 function get_plain_text(html: string) {
     const document = new DOMParser().parseFromString(html, 'text/html');

@@ -4,7 +4,8 @@ import { createSSRApp, h,reactive } from 'vue';
 import { renderToString } from '@vue/server-renderer';
 const j=createJiti(import.meta.url,{fsCache:false,alias:{'~~':process.cwd()}});
 const {parse_inline_text}=await j.import('../app/utils/inline_text.ts');
-const {make_session,field_hit,route_session,hit_position}=await j.import('../app/utils/page_search.ts');
+const {make_session,field_hit,inherit_field,route_session,hit_position}=await j.import('../app/utils/page_search.ts');
+const {resolve_page_relations}=await j.import('../shared/entry_page.ts');
 const {ordinal,hit_fragment,fragment_ordinal}=await j.import('../app/utils/search_fragment.ts');
 const {find_ranges,result_snippets,marked_nodes,visible_text}=await j.import('../app/utils/search_highlight.ts');
 const samples=result_snippets('🙂花花---花',[{start:1,end:2},{start:2,end:3},{start:6,end:7}],1);
@@ -41,4 +42,14 @@ assert.equal(hit_position(session.occurrences.value,{hash:'#skills',query:fieldQ
 assert.equal(hit_position(session.occurrences.value,{hash:'',query:fieldQuery}),0);
 assert.equal(route_session(owner,route),route_session(owner,{...route,hash:'#hit=2'}));
 assert.equal(route_session(owner,route),route_session(owner,{...route,query:{...route.query,traveller:'aether'},hash:'#hit=3'}));
+const relatedPath=['relations',0,'name'];
+const record={relations:[{category:'misc',id:'stage-2',name:'源名称',role:'achievement'}],...meta(relatedPath,'源名称',[[1,3]])};
+const relatedSession=make_session('名称','misc','collection');
+relatedSession.accept('item','collection',record);
+const resolved=resolve_page_relations(record,[{id:'stage-2',group:{id:'canonical'}}],'misc',
+    (target,source)=>inherit_field(target,'name',source));
+assert.equal(resolved.relations[0].id,'canonical');
+const relatedHit=field_hit([resolved.relations[0],'name']);
+assert.deepEqual(relatedHit?.path,relatedPath);
+assert.equal(relatedHit,field_hit([record.relations[0],'name']));
 console.log('Page search UI: exact object/array paths, identical sibling text, Unicode/whitespace ranges, split marks, escaping and route lifetime passed.');

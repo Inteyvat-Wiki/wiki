@@ -26,20 +26,19 @@
         <el-col v-if="conditions.length" :span="24" :lg="8" class="conditions-column">
             <el-card class="conditions-card">
                 <template #header>{{ $t('travel-log.npc_conditions') }}</template>
-                <task-conditions :model-value="input_values" :conditions="conditions" @update:model-value="set_conditions" />
+                <task-conditions :model-value="input_values" :conditions="conditions" :initialize="false" allow-unknown @update:model-value="set_conditions" />
             </el-card>
         </el-col>
     </el-row>
 </template>
 
 <script setup lang="ts">
-import type { Npc } from '@inteyvat-wiki/wiki-contracts/npc';
 import type { TalkDisplayMode } from '~/types/travel_log';
 import type { TaskConditionValues } from '~/utils/task_condition';
 import type { TaskFlowSelections } from '~/utils/task_flow';
-import { build_npc_flow, get_npc_conditions } from '~/utils/npc_flow';
+import { build_npc_flow, get_npc_conditions, type DialogueSource } from '~/utils/npc_flow';
 
-const props = defineProps<{ npc: Npc; showRestart?: boolean; showRelatedTask?: boolean }>();
+const props = defineProps<{ npc: DialogueSource; identity: string | number; showRestart?: boolean; showRelatedTask?: boolean }>();
 const localePath = useLocalePath();
 const input_values = ref<TaskConditionValues>({});
 const selections = ref<TaskFlowSelections>({});
@@ -58,7 +57,7 @@ function set_conditions(value: TaskConditionValues) {
 function select_dialog(key: string, value: number) {
     selections.value = key === 'entry' ? { entry: value } : { ...selections.value, [key]: value };
 }
-watch(() => props.npc.npc_id, () => { input_values.value = {}; restart(); });
+watch(() => props.identity, () => { input_values.value = {}; restart(); });
 defineExpose({ restart });
 </script>
 

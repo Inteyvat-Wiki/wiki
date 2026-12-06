@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import type { MiscMessageThread, MiscMessageNode } from '~~/shared/misc';
-import type { TaskDialog } from '~/types/travel_log';
+import type { TaskDialog } from '@inteyvat-wiki/wiki-contracts/task';
 import { message_thread_path, message_continues, select_message_reply } from '~~/shared/message_thread';
 import { entry_plain_text } from '~~/shared/archive_display';
 import { copy_dialog_text } from '~/utils/dialog_copy';

@@ -16,7 +16,7 @@
     </article>
 </template>
 <script setup lang="ts">
-import type { SearchResult } from '~~/shared/search';
+import type { SearchResult } from '@inteyvat-wiki/wiki-contracts/api';
 import { result_snippets } from '~/utils/search_highlight';
 const props=defineProps<{hit:SearchResult;q:string;regex:boolean;differences?:boolean}>();
 const emit=defineEmits<{choose:[]}>();

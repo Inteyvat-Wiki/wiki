@@ -9,7 +9,7 @@
         <div ref="grid" v-loading="loading" class="members-list directory-grid" data-grid="text">
             <NuxtLink v-for="member in visible" :key="member.id" :to="entryLink(`/misc/${member.id}`, member.name)" class="member-row">
                 <div class="member-content">
-                    <h3><inline-text :text="member.name || $t('archive.unnamed')" /></h3>
+                    <h3><inline-text :text="member.name || $t('archive.unnamed')" :source="[member, 'name']" /></h3>
                     <div v-if="member.description" class="member-description"><inline-text :text="member.description" :source="[member, 'description']" /></div>
                 </div>
             </NuxtLink>
@@ -20,13 +20,14 @@
 </template>
 
 <script setup lang="ts">
-import type { MiscItem, MiscPageData } from '~/types/misc';
+import type { MiscItem } from '@inteyvat-wiki/wiki-contracts/misc';
+import type { ContentPage } from '@inteyvat-wiki/wiki-contracts/api';
 import { misc_collection_members } from '~/utils/misc';
 import { directory_matcher } from '~~/shared/directory_search';
 
 const props = defineProps<{ item: MiscItem }>();
 const entryLink = useEntryLink();
-const pages = ref<MiscPageData[]>([]);
+const pages = ref<ContentPage<'misc'>[]>([]);
 const loading = ref(false), failed = ref(false), search = ref('');
 const members = computed(() => misc_collection_members(props.item, pages.value));
 const filtered = computed(() => {

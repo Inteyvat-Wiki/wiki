@@ -27,8 +27,9 @@ const props = defineProps<{ category: string; item: DirectoryPage; showType: boo
 const entryLink = useEntryLink();
 const namespace = computed(() => props.category === 'misc' ? 'misc' : 'archive');
 const plain_name = computed(() => entry_plain_text(props.item.name));
+const source_id = computed(() => 'source_id' in props.item && typeof props.item.source_id === 'string' ? props.item.source_id : props.item.id);
 const name = computed(() => plain_name.value || (props.category === 'misc'
-    ? misc_placeholder_name($t(`misc.types.${props.item.type}`), ('source_id' in props.item && props.item.source_id) || props.item.id) : $t('archive.unnamed')));
+    ? misc_placeholder_name($t(`misc.types.${props.item.type}`), source_id.value) : $t('archive.unnamed')));
 const image_failed = ref(false);
 watch(() => props.item.icon, () => { image_failed.value = false; });
 const icon = computed(() => archive_list_icon(props.category, props.item, image_failed.value));

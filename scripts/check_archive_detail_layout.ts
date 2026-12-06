@@ -77,7 +77,7 @@ assert(entry_template.includes('@error="image_failed = true"'), 'failed list ima
 for (const component of ['ArchiveDetail', 'MiscDetail']) {
     const template = fs.readFileSync(`app/components/${component}.vue`, 'utf8');
     const fields = template.match(/<el-descriptions\b[\s\S]*?<\/el-descriptions>/)?.[0];
-    assert(fields?.includes('<inline-text :text="section.text" />'), `${component}: information fields must retain rich text`);
+    assert(fields && /<inline-text\b[^>]*:text="section\.text"[^>]*\/>/.test(fields), `${component}: information fields must retain rich text`);
     assert(!fields?.includes('<normal-text'), `${component}: information fields must not have per-field copy buttons`);
     assert(template.includes('<entry-text-blocks :blocks="content.blocks"'), `${component}: shared long-text copy must remain available`);
     assert(template.includes('@click="copy_all"'), `${component}: copy-all must remain available`);

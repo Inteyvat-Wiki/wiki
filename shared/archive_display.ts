@@ -1,6 +1,7 @@
-import { INLINE_LINK_CATEGORIES, inline_link_category, is_inline_link_id } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { inline_link_category, is_inline_link_id } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import { inline_entry_path } from './page_routes';
 
-// Only resolved raster/vector URLs are display assets; source hashes/prefabs remain metadata.
+// A resolved raster/vector URL is all the renderer needs from the asset pipeline.
 export function is_image_url(value: unknown): value is string {
     if (typeof value !== 'string' || /[\s\\<>"'\u0000-\u001f]/.test(value)) return false;
     if (!/^\/(?!\/)/.test(value) && !/^https?:\/\//i.test(value)) return false;
@@ -11,10 +12,10 @@ export function is_image_url(value: unknown): value is string {
     } catch { return false; }
 }
 
-export function display_images<T extends { name: string; url: string | null; kind?: string }>(images: T[]) {
+export function display_images<T extends { url: string | null }>(images: readonly T[]) {
     const seen = new Set<string>();
     return images.filter((image): image is T & { url: string } => {
-        if (!is_image_url(image.url) || /prefab|config|hash/i.test(image.kind || '') || seen.has(image.url)) return false;
+        if (!is_image_url(image.url) || seen.has(image.url)) return false;
         seen.add(image.url);
         return true;
     });
@@ -22,7 +23,7 @@ export function display_images<T extends { name: string; url: string | null; kin
 
 export function entry_relation_path(category: string, id: string): string | null {
     const key = inline_link_category(category);
-    return key && is_inline_link_id(id) ? `${INLINE_LINK_CATEGORIES[key].path}/${id}` : null;
+    return key && is_inline_link_id(id) ? inline_entry_path(key, id) : null;
 }
 
 // Decode once, after stripping markup, so escaped source tags remain literal text.

@@ -14,7 +14,8 @@
                             <el-descriptions-item :label="$t('common.type')" :min-width="'100px'">{{ $t(`outfit.types.${item.type}`) }}</el-descriptions-item>
                             <el-descriptions-item v-if="item.description" :label="$t('common.description')"><inline-text :text="item.description" :source="[item, 'description']" /></el-descriptions-item>
                             <el-descriptions-item v-if="item.character" :label="$t('common.character')">
-                                <inline-text :text="character_text(item)" />
+                                <EntryNameLink category="character" :id="item.character.id" :label="item.character.name"
+                                    :source="[item.character, 'name']" />
                             </el-descriptions-item>
                             <el-descriptions-item v-if="item.weapon_type" :label="$t('outfit.weapon_type')">{{ $t(`common.${item.weapon_type}`) }}</el-descriptions-item>
                             <el-descriptions-item v-if="item.is_default" :label="$t('outfit.appearance')">{{ $t('outfit.default') }}</el-descriptions-item>
@@ -34,8 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import type { OutfitItem } from '@inteyvat-wiki/wiki-contracts/outfit';
-import { inline_link_text } from '@inteyvat-wiki/wiki-contracts/inline_link';
+import type { OutfitItem } from '@inteyvat-wiki/wiki-contracts/api';
 import { outfit_detail_images, outfit_gallery_size } from '~~/shared/outfit';
 import { entry_plain_text } from '~~/shared/archive_display';
 import { get_page_data } from '~/utils/page';
@@ -49,10 +49,6 @@ const sections = computed(() => {
     const ids = [...new Set([...(page.value?.items || []), ...(page.value?.related_items || [])])];
     return items.value.map((item, index) => ({ item, id: ids[index]!, images: outfit_detail_images(item) }));
 });
-function character_text(item: OutfitItem) {
-    const character = item.character;
-    return character?.id ? inline_link_text('character', character.id, 'icon') || character.name : character?.name || '';
-}
 useEntryTitle(() => page.value?.name);
 </script>
 

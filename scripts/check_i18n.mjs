@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { LANGUAGE_CODES, LOCALES } from '@inteyvat-wiki/wiki-contracts/language';
+import { LANGUAGE_CODES, PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
 import { createJiti } from 'jiti';
 import { createI18n } from 'vue-i18n';
 
@@ -42,18 +42,24 @@ const directory = new URL('../i18n/locales/', import.meta.url);
 const load = lang => JSON.parse(readFileSync(new URL(`${lang}.json`, directory), 'utf8'));
 const files = readdirSync(directory).filter(file => file.endsWith('.json')).sort();
 assert.deepEqual(files, LANGUAGE_CODES.map(lang => `${lang}.json`).sort());
-const supported = new Set(LOCALES.map(({ code }) => code));
+const supported = new Set(PUBLISHED_LANGUAGE_CODES);
 const reference = flatten(load('zh_hans'));
 const limitedChapter = 'ingame.chapter_name.her_palace_collapses_into_the_blizzard';
 const partialKeys = [...reference.keys()].filter(key => key.startsWith('ingame.') && key !== limitedChapter).sort();
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { get_i18n, index_locale_messages } = await jiti.import('../shared/locale_messages.ts');
+const { DEFAULT_LOCALE, LOCALES } = await jiti.import('../shared/i18n.ts');
+assert.equal(DEFAULT_LOCALE, 'zh_hans');
+assert.deepEqual(LOCALES, [
+    {code: 'zh_hans', name: '简体中文', file: 'zh_hans.json'},
+    {code: 'en', name: 'English', file: 'en.json'},
+]);
+const { get_i18n, index_locale_messages } = await jiti.import('../server/utils/locale_messages.ts');
 for (const lang of supported) {
     const { uiHelp, ...previousCatalogue } = load(lang);
     assert.ok(uiHelp.search);
     assert.deepEqual(index_locale_messages[lang],previousCatalogue,'Display-only help must not invalidate an existing index');
 }
-const { localize_export } = await jiti.import('../shared/export_i18n.ts');
+const { localize_export } = await jiti.import('../server/utils/export_i18n.ts');
 for (const lang of LANGUAGE_CODES) {
     const tree = load(lang);
     const flat = flatten(tree);

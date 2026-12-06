@@ -56,7 +56,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ArchiveCategory, DirectoryPage } from '~/types/archive';
+import type { ArchiveCategory } from '@inteyvat-wiki/wiki-contracts/archive';
+import type { DirectoryPage } from '~/types/archive';
 import { filter_archive_pages, archive_classification_groups, archive_classification_children,
     filter_archive_classifications, archive_card_options, archive_card_tag_groups, archive_tag_cascader_props,
     filter_archive_cards, archive_selected_type, type ArchiveClassificationOption } from '~/utils/archive_list';

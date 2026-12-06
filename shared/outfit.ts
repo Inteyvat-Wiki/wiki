@@ -1,5 +1,5 @@
-import type { OutfitItem, OutfitPage, OutfitType } from '@inteyvat-wiki/wiki-contracts/outfit';
-import { isOutfitType } from '@inteyvat-wiki/wiki-contracts/outfit';
+import type { OutfitItem, OutfitPage } from '@inteyvat-wiki/wiki-contracts/api';
+import { isOutfitType, type OutfitType } from '@inteyvat-wiki/wiki-contracts/outfit';
 import type { WikiImage } from '@inteyvat-wiki/wiki-contracts/common';
 import { directory_matcher } from './directory_search';
 import { gallery_size, type GallerySize } from './gallery_layout';

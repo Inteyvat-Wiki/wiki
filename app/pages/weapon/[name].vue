@@ -33,7 +33,7 @@
             </el-row>
         </div>
         <div v-if="weapon.refine_material" id="refine_material" style="margin-top: 20px;">
-            <entry-media-layout :images="weapon.refine_material.icon ? [{ name: weapon.refine_material.name, url: weapon.refine_material.icon }] : []" :size="gallery_size('common', 'icon')">
+            <entry-media-layout :images="weapon.refine_material.icon ? [{ url: weapon.refine_material.icon }] : []" :size="gallery_size('common', 'icon')">
                     <el-card>
                         <el-descriptions border :column="1">
                             <template #title>

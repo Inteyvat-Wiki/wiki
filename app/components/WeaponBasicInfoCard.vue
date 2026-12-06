@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Weapon } from '~/types/weapon';
+import type { WeaponDisplayResponse as Weapon } from '@inteyvat-wiki/wiki-contracts/api';
 import { use_weapon_levels } from '~/utils/weapon_levels';
 import { StarFilled } from '@element-plus/icons-vue';
 
