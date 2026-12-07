@@ -46,14 +46,7 @@ NODE_ENV=production NITRO_HOST=127.0.0.1 NITRO_PORT=4780 \
 
 部署**整个** `.output/`，不要只取 `.output/public/`；`npm run generate` 和纯静态托管不能提供在线查询、上传或搜索建库。用服务管理器运行 Node，以非 root 服务账号启动。为数据、发布版本及索引预留持久化存储；数据根已有的路径组件必须是真实目录，不能使用符号链接或 junction。
 
-**Linux 参考配置**：wiki-data 提供[固定提交构建器](https://github.com/Inteyvat-Wiki/wiki-data/blob/HEAD/scripts/deployment/linux-build.cjs)、[首次启用脚本](https://github.com/Inteyvat-Wiki/wiki-data/blob/HEAD/scripts/deployment/linux-activate.cjs)、[systemd 单元](https://github.com/Inteyvat-Wiki/wiki-data/blob/HEAD/scripts/deployment/inteyvat-wiki.service)与 [Nginx 示例](https://github.com/Inteyvat-Wiki/wiki-data/blob/HEAD/scripts/deployment/inteyvat-wiki.nginx.conf)。以下命令在 wiki-data 根目录运行，大写参数替换为实际完整 Git SHA 或独立 Node 发行目录：
-
-```sh
-node scripts/deployment/linux-build.cjs /srv/inteyvat-wiki/releases/NEW_RUN WIKI_SHA CONTRACTS_SHA WIKI_DATA_SHA
-sudo node scripts/deployment/linux-activate.cjs /srv/inteyvat-wiki/releases/NEW_RUN/wiki /srv/inteyvat-wiki/runtime/NODE_DISTRIBUTION
-```
-
-构建目录必须尚不存在；server 的版本由 Wiki 提交固定。启用步骤面向首次部署：建立服务账号、私有环境文件和专用站点配置，拒绝覆盖不同内容的已有配置或活动路径。后续更新代码要构建新的 release、按运维流程切换应用并重启；**仅发布数据不需要重启**。参考配置内网监听 `127.0.0.1:4780`，Nginx 在 `14780` 只开放浏览并屏蔽 `/api/admin`。对公网提供正式服务时在反向代理终止 HTTPS；不要在公开 HTTP 端口传递管理令牌。
+**Linux 部署**：固定提交构建、预览部署、验收与正式晋升由 [wiki-release](https://github.com/Inteyvat-Wiki/wiki-release#readme) 编排，systemd 和 Nginx 示例也在该仓库。手动运行时同样只在回环监听管理接口；外层反代只开放浏览并屏蔽 `/api/admin`。对公网提供正式服务时在反代终止 HTTPS；不要在公开 HTTP 端口传递管理令牌。**仅发布数据不需要重启**。
 
 ## 接收数据和建立索引
 
@@ -65,7 +58,7 @@ sudo node scripts/deployment/linux-activate.cjs /srv/inteyvat-wiki/releases/NEW_
 | `WIKI_UPLOAD_TOKEN` | 管理接口共享凭证。使用安全随机的 32 字节，编码为 64 位小写十六进制；通过密钥管理或私有环境文件注入，不能放进 URL 或 Nuxt public 配置。未配置时仍能浏览已有数据。 |
 | `WIKI_SEARCH_AUTO` | 发布模式默认自动检查并建索引。设为 `0` 可禁用自动调度；手动重建仍可用。 |
 
-1. 发布端按 [wiki-data 指南](https://github.com/Inteyvat-Wiki/wiki-data#readme)校验并上传完整快照。参考部署可通过 SSH 隧道访问回环管理端口，无需改变 Nginx 的只读策略。
+1. 生成端按 [wiki-data 指南](https://github.com/Inteyvat-Wiki/wiki-data#readme)导出并校验快照，由 [wiki-release](https://github.com/Inteyvat-Wiki/wiki-release#readme)交付。管理端可通过 SSH 隧道访问回环端口，无需改变 Nginx 的只读策略。
 2. 用 `GET /api/admin/data` 核对活动 releaseId；再检查中英详情、地图和真实图片。请求使用活动版本，不能用客户端参数强选服务器文件路径。
 3. 用 `GET /api/admin/search` 确认 `fresh: true`。上传成功只代表数据已切换；索引重建期间可能仍提供上次结果。只读预览 `legacy` 或需要强制重建时，在管理端执行下列命令（shell 变量来自私有环境，不要粘贴真实 token）：
 
