@@ -233,10 +233,10 @@ assert(detail_source.includes('<EntryNameLink category="character"'));
 assert(detail_source.includes(`:source="[item.character, 'name']"`));
 assert.equal((detail_source.match(/<normal-text/g) || []).length, 1, 'copy belongs only to the long story');
 assert(detail_source.includes('<normal-text :text="item.story"'));
-assert(detail_source.includes('<el-descriptions') && !detail_source.includes('copy_all'));
+assert(detail_source.includes('<el-descriptions') && detail_source.includes('<EntryPageHeader') && detail_source.includes('copy_all'));
 assert(detail_source.includes(':size="outfit_gallery_size(item.type, images)"'));
 assert(detail_source.includes('get_page_data(id, get_outfit_pages, get_outfit_item)'));
-assert(detail_source.includes('v-for="{ item, images, id } in sections"'), 'each member retains its own text and media');
+assert(detail_source.includes('v-for="({ item, images, id }, sectionIndex) in sections"'), 'each member retains its own text and media');
 for (const locale of ['en', 'zh_hans']) {
     const labels = JSON.parse(read(`i18n/locales/${locale}.json`));
     assert(labels.menu.outfit);

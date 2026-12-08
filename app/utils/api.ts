@@ -62,7 +62,7 @@ async function read_searchable<T>(search:SearchSession|undefined, kind:SearchKin
 
 export async function get_content_item<C extends ContentCategory>(category: C, id: string, scope?: ContentReadScope): Promise<DisplayResponse<C>> {
     const search = search_context(category,scope);
-    if (search && !search.is_member(id)) {
+    if (search?.is_member && !search.is_member(id)) {
         return api<DisplayResponse<C>>(content_item_path(category, id), {
             query: { traveller: search.traveller },
             retry: scope ? 0 : undefined,
