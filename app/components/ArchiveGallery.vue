@@ -47,10 +47,10 @@ watch(() => image_urls.value.join('\n'), () => { selected_index.value = 0; dimen
 </script>
 
 <style scoped>
-.gallery-main { display: flex; width: min(100%, var(--gallery-image-width)); height: auto;
-    aspect-ratio: var(--gallery-image-ratio); max-height: min(55vh, var(--gallery-image-height)); margin: 0 auto;
+.gallery-main { display: flex; width: min(100%, var(--gallery-image-width)); max-width: min(100%, var(--gallery-image-width)); height: auto;
+    aspect-ratio: var(--gallery-image-ratio); max-height: min(55vh, var(--gallery-image-height)); margin: 0 auto; overflow: hidden;
     align-items: center; justify-content: center; border-radius: 4px; background: var(--el-fill-color-extra-light); cursor: zoom-in; }
-.gallery-main :deep(.el-image__inner) { width: 100%; height: 100%; object-fit: contain; }
+.gallery-main :deep(.el-image__inner) { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
 .gallery-thumbnails { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px;
     max-height: 168px; overflow-y: auto; padding: 2px; margin-top: 12px; }
 .gallery-thumbnail { padding: 4px; border: 1px solid var(--el-border-color); border-radius: 4px;

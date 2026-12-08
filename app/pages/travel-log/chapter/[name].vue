@@ -1,6 +1,7 @@
 <template>
     <el-container v-if="chapter_group">
         <el-main class="directory-surface">
+            <EntryPageHeader back="/travel-log" :title="chapter_group.name" :source="[chapter_group, 'name']" :on-copy="copy_all" />
             <div id="basic-info">
                 <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
                     <el-col :span="24">
@@ -65,7 +66,10 @@
 import { read_page_data } from '~/utils/page';
 import { with_consistent_content } from '~/utils/content_snapshot';
 import type { TaskPage } from '@inteyvat-wiki/wiki-contracts/task';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { chapter_group_copy_text } from '~/utils/page_copy';
 
+const { t } = useI18n();
 const entryLink = useEntryLink();
 const id = String(useRoute().params.name);
 const { data } = useSearchableContent(() => with_consistent_content(scope => Promise.all([
@@ -90,6 +94,10 @@ const group_icon = computed(() => chapter_group.value?.chapters[0]?.icon || null
 
 function get_task_title(task: TaskPage | undefined, fallback: string) {
     return task?.name || (task ? $t('travel-log.hidden_task') : fallback);
+}
+
+async function copy_all() {
+    if (chapter_group.value) await copy_dialog_text(chapter_group_copy_text(chapter_group.value, task_map.value), key => t(key));
 }
 
 useEntryTitle(() => chapter_group.value?.name);

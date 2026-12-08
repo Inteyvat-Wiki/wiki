@@ -39,7 +39,7 @@ export function search_error_key(error:unknown, regex:boolean, fallback='search.
 }
 export type SearchField = readonly [object, string | number];
 export type FieldHit = {key:string; path:HitPath; kind:SearchKind; id:string; text:string; ranges:Range[]; points:FieldMatch[]};
-export type Occurrence = {field:FieldHit; index:number; key:string;};
+export type Occurrence = {field:FieldHit; index:number; key:string; itemHit:number;};
 const origins = new WeakMap<object,Map<string|number,()=>FieldHit|undefined>>();
 export function field_hit(source?:SearchField) {
     return source && origins.get(toRaw(source[0]))?.get(source[1])?.();
@@ -59,7 +59,9 @@ export function make_session(term:string, category:string, pageId:string, travel
     const error=computed(()=>[...reads.values()].find(read=>read.error)?.error || '');
     const docs=shallowReactive(new Map<string,{kind:SearchKind; id:string; fields:FieldHit[]}>());
     const members=shallowRef<string[]>([]);
-    function set_members(ids:string[]){members.value=[...new Set(ids)];}
+    const members_set=shallowRef(false);
+    function set_members(ids:string[]){members.value=[...new Set(ids)]; members_set.value=true;}
+    function is_member(id:string){return !members_set.value || members.value.includes(id);}
     function accept(kind:SearchKind,id:string,obj:unknown) {
         if (!obj || typeof obj!=='object') return;
         const row=obj as Record<string,unknown>;
@@ -101,12 +103,19 @@ export function make_session(term:string, category:string, pageId:string, travel
     const ready=computed(()=>!error.value && docs.size>0 && ![...reads.values()].some(read=>read.pending)
         && members.value.every(id=>docs.has(JSON.stringify(['item',id]))));
     const occurrences=computed(()=>ready.value ? ordered_hits(docs.values(),members.value) : []);
-    return {term,category,pageId,traveller,regex,error,set_members,accept,begin_read,occurrences,ready};
+    return {term,category,pageId,traveller,regex,error,members,set_members,is_member,accept,begin_read,occurrences,ready};
 }
 export type SearchSession=ReturnType<typeof make_session>;
 export function hit_position(hits:Occurrence[], {query,hash}: {query:SearchRoute['query'];hash:string}) {
     // A section fragment takes precedence even if a provisional field link is still present.
-    if(hash) return (fragment_ordinal(hash) ?? 0)-1;
+    if(hash) {
+        const n = fragment_ordinal(hash);
+        if (n === undefined) return -1;
+        if (typeof query.item === 'string' && query.item) {
+            return hits.findIndex(h => h.field.kind === 'item' && h.field.id === query.item && h.itemHit === n);
+        }
+        return n - 1;
+    }
     return field_position(hits,query.field,query.occ===undefined?1:ordinal(query.occ)??NaN);
 }
 

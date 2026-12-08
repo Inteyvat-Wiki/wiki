@@ -1,5 +1,6 @@
 <template>
     <PageSections v-if="artifact" :links="sections">
+        <EntryPageHeader back="/artifact" :title="artifact.name" :source="[artifact, 'name']" :on-copy="copy_all" />
         <div id="basic-info">
             <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
                 <el-col :span="24" :lg="12">
@@ -39,9 +40,16 @@
 import { get_page_data } from '~/utils/page';
 import ArtifactBasicInfoCard from '~/components/ArtifactBasicInfoCard.vue';
 import type { Artifact, ArtifactItem } from '@inteyvat-wiki/wiki-contracts/artifact';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { artifact_copy_text } from '~/utils/page_copy';
 
+const { t } = useI18n();
 const id = String(useRoute().params.name);
 const { data: artifact } = useSearchableContent(async () => (await get_page_data(id, getArtifacts, getArtifact)).items[0]);
+
+async function copy_all() {
+    if (artifact.value) await copy_dialog_text(artifact_copy_text(artifact.value), key => t(key));
+}
 
 const sections = computed(() => [
     { id: 'basic-info', label: $t('artifact.basic-info') },

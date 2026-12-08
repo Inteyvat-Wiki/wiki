@@ -1,5 +1,6 @@
 <template>
     <PageSections v-if="geography" :links="sections">
+        <EntryPageHeader back="/geography" :title="geography.name" :source="[geography, 'name']" :on-copy="copy_all" />
         <EntryMediaLayout id="basic-info" :images="images" :size="gallery_size('geography', geography.type)">
             <el-card>
                 <el-descriptions border :column="1">
@@ -43,9 +44,16 @@
 <script setup lang="ts">
 import { get_page_data } from '~/utils/page';
 import { gallery_size } from '~~/shared/gallery_layout';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { geography_copy_text } from '~/utils/page_copy';
 
+const { t } = useI18n();
 const id = String(useRoute().params.name);
 const { data: geography } = useSearchableContent(async () => (await get_page_data(id, get_geographies, get_geography)).items[0]);
+
+async function copy_all() {
+    if (geography.value) await copy_dialog_text(geography_copy_text(geography.value), key => t(key));
+}
 const tabs = computed(() => geography.value && geography.value.type !== 'region_intro' ? geography.value.tabs : []);
 const images = computed(() => {
     const item = geography.value;

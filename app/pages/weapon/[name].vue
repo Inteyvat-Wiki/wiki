@@ -1,5 +1,6 @@
 <template>
     <PageSections v-if="weapon" :links="sections">
+        <EntryPageHeader back="/weapon" :title="weapon.name" :source="[weapon, 'name']" :on-copy="copy_all" />
         <div id="basic-info">
             <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
                 <el-col :span="24" :lg="12">
@@ -54,9 +55,16 @@
 <script setup lang="ts">
 import { get_page_data } from '~/utils/page';
 import { gallery_size } from '~~/shared/gallery_layout';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { weapon_copy_text } from '~/utils/page_copy';
 
+const { t } = useI18n();
 const id = String(useRoute().params.name);
 const { data: weapon } = useSearchableContent(async () => (await get_page_data(id, getWeapons, getWeapon)).items[0]);
+
+async function copy_all() {
+    if (weapon.value) await copy_dialog_text(weapon_copy_text(weapon.value), key => t(key));
+}
 
 const sections = computed(() => [
     { id: 'basic-info', label: $t('weapon.basic-info') },

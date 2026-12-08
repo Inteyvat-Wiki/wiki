@@ -11,7 +11,7 @@ export default defineNuxtRouteMiddleware(async to=>{
     init_settings(); // middleware may run before the first page mounts
     const hydration=useNuxtApp().isHydrating;
     try {
-        const result=await $fetch<{hit:number|null}>('/api/search/locate',{retry:0,query:{
+        const result=await $fetch<{hit:number|null;item?:string}>('/api/search/locate',{retry:0,query:{
             q,field,occ,regex:to.query.regex==='1'?'1':undefined,category:entry.category,page:entry.id,
             lang:entry.locale,traveller:active_search_traveller(to.query.traveller),
             record:to.query.record,place:to.query.place,scene:to.query.scene,x:to.query.x,z:to.query.z,
@@ -19,7 +19,8 @@ export default defineNuxtRouteMiddleware(async to=>{
         // If current data no longer contains this occurrence the field link
         // stays intact; the toolbar can explain the missing match without guessing.
         if(result.hit!==null){
-            const query={...to.query};delete query.field;delete query.occ;
+            const query={...to.query};delete query.field;delete query.occ;delete query.item;
+            if(result.item)query.item=result.item;
             return navigateTo({path:to.path,query,hash:hit_fragment(result.hit)},{replace:hydration});
         }
     }catch(error){

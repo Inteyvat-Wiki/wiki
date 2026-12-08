@@ -6,7 +6,7 @@ const badge = { width: 244, imageWidth: 200, imageHeight: 260 };
 const standard = { width: 320, imageWidth: 276, imageHeight: 380 };
 const wide = { width: 640, imageWidth: 596, imageHeight: 420 };
 const sizes: Record<string, Record<string, GallerySize>> = {
-    common: { icon: { width: 194, imageWidth: 150, imageHeight: 220 } },
+    common: { icon: { width: 194, imageWidth: 150, imageHeight: 150 } },
     geography: { viewpoint: wide, dungeon: wide, region_intro: wide },
     outfit: { character: { width: 384, imageWidth: 340, imageHeight: 560 }, weapon: standard,
         glider: { width: 640, imageWidth: 596, imageHeight: 340 } },

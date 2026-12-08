@@ -6,8 +6,8 @@
             <el-button native-type="submit" size="small">{{ $t('search.find') }}</el-button>
             <NuxtLink v-if="isTask && draftTerm" :to="destination(draftTerm,1,draftRegex)" target="_blank" rel="noopener" class="find-new">{{ $t('search.newTab') }}</NuxtLink>
             <span v-if="ready" role="status">{{ selected ? position + 1 : '–' }} / {{ hits.length }}</span>
-            <el-button size="small" :icon="ArrowUp" :aria-label="$t('search.prev')" :disabled="!ready || position<=0" @click="go(position)" />
-            <el-button size="small" :icon="ArrowDown" :aria-label="$t('search.next')" :disabled="!ready || position+1>=hits.length" @click="go(position+2)" />
+            <el-button size="small" :icon="ArrowUp" :aria-label="$t('search.prev')" :disabled="!ready || position<=0" @click="go(position-1)" />
+            <el-button size="small" :icon="ArrowDown" :aria-label="$t('search.next')" :disabled="!ready || position+1>=hits.length" @click="go(position+1)" />
             <el-button size="small" text :icon="Close" :aria-label="$t('search.close')" @click="close" />
         </form>
         <SearchHelp id="page-find-help" :regex="draftRegex" />
@@ -22,12 +22,12 @@
             <p>{{ preview.before }}<mark class="wiki-search-mark active">{{ preview.mark }}</mark>{{ preview.after }}</p>
         </div>
         <PageSearchResults v-if="ready && hits.length" :hits="hits" :describe="bridge?.describe" :position="position"
-            :destination="n=>destination(q,n)" />
+            :grouped="isGrouped" :destination="hit=>destination(q,hit)" />
     </section>
 </template>
 <script setup lang="ts">
 import { Close, ArrowUp, ArrowDown } from '@element-plus/icons-vue';
-import { entry_route, route_session, hit_position } from '~/utils/page_search';
+import { entry_route, route_session, hit_position, type Occurrence } from '~/utils/page_search';
 import { hit_fragment, is_hit_fragment } from '~/utils/search_fragment';
 import { task_bridge, hit_marks, visible_mark } from '~/utils/task_search_bridge';
 import type { Change } from '~/utils/task_search';
@@ -40,6 +40,7 @@ const session=computed(()=>import.meta.client ? route_session(router,route) : un
 const error=computed(()=>session.value?.error.value || (typeof route.meta.searchLocateError==='string' ? route.meta.searchLocateError : ''));
 const ready=computed(()=>!error.value && !!session.value?.ready.value);
 const isTask=computed(()=>entry_route(route)?.category==='task');
+const isGrouped=computed(()=>(session.value?.members.value.length ?? 0)>1);
 const bridge=computed(()=>isTask.value && session.value ? task_bridge(session.value).value : undefined);
 const busy=ref(false), changes=ref<Change[]>([]);
 const hits=computed(()=>session.value?.occurrences.value || []);
@@ -56,17 +57,24 @@ const input=ref<{focus:()=>void}>(),draft=ref(q.value),fallback=ref(false);
 const draftRegex=ref(regex.value),draftTerm=computed(()=>page_term(draft.value,draftRegex.value));
 watch([()=>route.path,q,regex],()=>{draft.value=q.value;draftRegex.value=regex.value;});
 defineExpose({focus:()=>input.value?.focus()});
-function destination(term:string, hit?:number, mode=regex.value){
-    const query={...route.query};delete query.q;delete query.regex;delete query.field;delete query.occ;
+function destination(term:string, target?:number|Occurrence, mode=regex.value){
+    const query={...route.query};delete query.q;delete query.regex;delete query.field;delete query.occ;delete query.item;
     if(term && mode)query.regex='1';
     if(term)query.q=term;
     else {delete query.traveller;delete query.preset;}
-    const hash=term && hit ? hit_fragment(hit) : is_hit_fragment(route.hash) ? '' : route.hash;
+    let hitNumber: number | undefined;
+    if (typeof target === 'number') {
+        hitNumber = target;
+    } else if (target) {
+        hitNumber = target.itemHit;
+        if (isGrouped.value && target.field.kind === 'item') query.item = target.field.id;
+    }
+    const hash=term && hitNumber ? hit_fragment(hitNumber) : is_hit_fragment(route.hash) ? '' : route.hash;
     return {path:route.path,query,hash};
 }
-function update(term:string,hit?:number){return router.replace(destination(term,hit));}
+function update(term:string,target?:number|Occurrence){return router.replace(destination(term,target));}
 function submit(){ if(draftTerm.value) void router.replace(destination(draftTerm.value,undefined,draftRegex.value)); else close(); }
-function go(n:number){if(n>=1 && n<=hits.value.length) void update(q.value,n);}
+function go(index:number){const hit=hits.value[index]; if(hit) void update(q.value,hit);}
 function close(){draft.value='';draftRegex.value=false;if(route.query.q!==undefined || route.query.regex!==undefined)void update('');emit('close');}
 onMounted(()=>{
     watch(()=>[selected.value?.key,bridge.value,route.path,q.value,regex.value],(_now,_old,cleanup)=>{

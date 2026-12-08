@@ -25,7 +25,10 @@ const session=make_session('桃','book','group'), a={info:[{text:'桃子桃',typ
 session.set_members(['a','b']);
 assert.equal(session.ready.value,false,'a directory does not supply search hits');
 session.accept('item','b',b);session.accept('item','a',a);
-assert.deepEqual(session.occurrences.value.map(o=>[o.field.id,o.index]),[['a',0],['a',1],['b',0],['b',1]]);
+assert.deepEqual(session.occurrences.value.map(o=>[o.field.id,o.index,o.itemHit]),[['a',0,1],['a',1,2],['b',0,1],['b',1,2]]);
+assert.equal(hit_position(session.occurrences.value,{hash:'#hit=1',query:{q:'桃',item:'b'}}),2);
+assert.equal(hit_position(session.occurrences.value,{hash:'#hit=2',query:{q:'桃',item:'b'}}),3);
+assert.equal(hit_position(session.occurrences.value,{hash:'#hit=3',query:{q:'桃',item:'b'}}),-1);
 assert.equal(field_hit([reactive(a).info[0],'text']).id,'a');
 assert.equal(field_hit([a.info[0],'type']),undefined);assert.equal(JSON.stringify(a),pristine);
 const owner={}; const route={path:'/en/book/group',query:{q:'桃'}};
@@ -52,4 +55,21 @@ assert.equal(resolved.relations[0].id,'canonical');
 const relatedHit=field_hit([resolved.relations[0],'name']);
 assert.deepEqual(relatedHit?.path,relatedPath);
 assert.equal(relatedHit,field_hit([record.relations[0],'name']));
+const {grouped_target_route}=await j.import('../app/utils/grouped_navigation.ts');
+assert.deepEqual(
+    grouped_target_route('/material', 'agate-group', true, { id: 'agate_sliver', isGroup: false }, { query: { q: '火', regex: '1' }, hash: '#hit=2' }),
+    { path: '/material/agate-group', query: { q: '火', regex: '1', item: 'agate_sliver' }, hash: '#hit=2' },
+);
+assert.deepEqual(
+    grouped_target_route('/material', 'agate_chunk', false, { id: 'agate-group', isGroup: true }, { query: { q: '火', item: 'agate_chunk' }, hash: '#hit=2' }),
+    { path: '/material/agate_chunk', query: { q: '火' }, hash: '#hit=2' },
+);
+assert.deepEqual(
+    grouped_target_route('/material', 'agate_sliver', false, { id: 'agate-group', isGroup: true }, { query: { q: '火', item: 'agate_chunk' }, hash: '#hit=2' }),
+    { path: '/material/agate_sliver', query: { q: '火' }, hash: '' },
+);
+assert.deepEqual(
+    grouped_target_route('/material', 'agate_chunk', false, { id: 'agate_sliver', isGroup: false }, { query: { q: '火' }, hash: '#hit=1' }),
+    { path: '/material/agate_chunk', query: { q: '火' }, hash: '' },
+);
 console.log('Page search UI: exact object/array paths, identical sibling text, Unicode/whitespace ranges, split marks, escaping and route lifetime passed.');

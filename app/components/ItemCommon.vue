@@ -1,6 +1,8 @@
 <template>
     <PageSections v-if="props.item" :links="sections">
-        <template v-for="{ item, anchorId } in anchorItems" :key="anchorId">
+        <EntryPageHeader v-if="props.back" :back="props.back" :title="header_title" :group-nav="props.groupNav" :base-path="props.basePath" :on-copy="copy_all" />
+        <template v-for="({ item, anchorId }, itemIndex) in anchorItems" :key="anchorId">
+            <hr v-if="showRelatedDivider && itemIndex === 1" class="related-items-divider" />
             <div style="margin-top: 20px; margin-bottom: 20px;">
                 <div :id="anchorId">
                     <entry-media-layout :images="item.icon ? [{ url: item.icon }] : []" :size="gallery_size('common', 'icon')">
@@ -76,9 +78,18 @@
 import type { ItemCommon } from '@inteyvat-wiki/wiki-contracts/common';
 import { StarFilled } from '@element-plus/icons-vue';
 import { gallery_size } from '~~/shared/gallery_layout';
+import type { RouteLocationRaw } from 'vue-router';
+import type { GroupedNavigation } from '~/utils/page';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { item_common_copy_text } from '~/utils/page_copy';
 
 const props = defineProps<{
     item: ItemCommon<ItemTypes> | ItemCommon<ItemTypes>[] | undefined;
+    title?: string;
+    back?: RouteLocationRaw;
+    primaryCount?: number;
+    groupNav?: GroupedNavigation;
+    basePath?: string;
 }>();
 
 const items = computed(() => {
@@ -97,6 +108,12 @@ const anchorItems = computed(() => items.value.map((item, index) => ({
 })));
 
 const sections = computed(() => anchorItems.value.map(({ anchorId, item }) => ({ id: anchorId, label: item.name })));
+const showRelatedDivider = computed(() => props.primaryCount === 1 && items.value.length > 1);
+const { t } = useI18n();
+const header_title = computed(() => props.title || items.value[0]?.name || '');
+async function copy_all() {
+    await copy_dialog_text(item_common_copy_text(items.value, header_title.value), key => t(key));
+}
 
 function getAnchorId(name: string, index: number) {
     const slug = name
@@ -114,5 +131,10 @@ function getAnchorId(name: string, index: number) {
     border: 0;
     border-top: 1px solid var(--el-border-color-light);
     margin: 20px 0;
+}
+.related-items-divider {
+    border: 0;
+    border-top: 3px solid var(--el-color-primary-light-5);
+    margin: 36px 0;
 }
 </style>

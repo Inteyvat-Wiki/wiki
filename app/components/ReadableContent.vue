@@ -1,6 +1,7 @@
 <template>
     <el-container v-if="readable">
         <el-main>
+            <EntryPageHeader back="/readable" :title="readable.name" :source="[readable, 'name']" :on-copy="copy_all" />
             <el-card>
                 <template #header>
                     <title-with-icon :title="readable.name" :source="[readable, 'name']" />
@@ -16,8 +17,14 @@
 
 <script setup lang="ts">
 import type { Readable } from '@inteyvat-wiki/wiki-contracts/readable';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { readable_copy_text } from '~/utils/page_copy';
 
-defineProps<{ readable: Readable | undefined }>();
+const props = defineProps<{ readable: Readable | undefined }>();
+const { t } = useI18n();
+async function copy_all() {
+    if (props.readable) await copy_dialog_text(readable_copy_text(props.readable), key => t(key));
+}
 </script>
 
 <style scoped>

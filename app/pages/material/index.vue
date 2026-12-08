@@ -7,7 +7,7 @@
             <el-radio-group v-model="selected_type">
                 <el-radio v-for="type in type_list" :value="type" :key="type" border>
                     <div class="round_icon">
-                        <el-image :src="type_icon[type]" :alt="$t(`material_types.${type}`)" class="filter-icon" />
+                        <el-image :src="type_icon[type]" :alt="$t(`material_types.${type}`)" fit="contain" class="filter-icon" />
                     </div>
                 </el-radio>
             </el-radio-group>

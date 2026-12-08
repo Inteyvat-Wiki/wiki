@@ -22,7 +22,8 @@ defineProps<{
 
 <style scoped>
 .avatar-card { --card-base-inset: 12px; position: relative; border-color: var(--card-border, var(--el-card-border-color)); }
-.avatar-cover { display: block; width: 100%; }
+.avatar-cover { display: block; width: 100%; max-width: 100%; overflow: hidden; }
+.avatar-cover :deep(.el-image__inner) { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
 .avatar-title { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px;
     font-size: var(--title-size, 1.2em); font-weight: bold; text-align: center; }
 .avatar-title span { min-width: 0; overflow-wrap: anywhere; }
@@ -30,9 +31,22 @@ defineProps<{
 .avatar-badge { position: absolute; z-index: 1; top: calc(8px + var(--card-extra-inset)); left: calc(8px + var(--card-extra-inset)); }
 .avatar-badge .el-image { width: 32px; height: 32px; }
 
-/* Cap only character, weapon and artifact icons; landscape covers keep their proportions. */
+/* Cap square icon tiles so tall or wide icons never stretch cards or overflow. */
 :where([data-grid="avatar"]) .avatar-cover {
     max-width: 9rem;
+    max-height: 9rem;
+    margin-inline: auto;
+    aspect-ratio: 1;
+}
+:where([data-grid="dense"]) .avatar-cover {
+    max-width: 7.5rem;
+    max-height: 7.5rem;
+    margin-inline: auto;
+    aspect-ratio: 1;
+}
+:where([data-grid="mini"]) .avatar-cover {
+    max-width: 6rem;
+    max-height: 6rem;
     margin-inline: auto;
     aspect-ratio: 1;
 }
