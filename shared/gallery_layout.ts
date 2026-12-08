@@ -18,7 +18,8 @@ const sizes: Record<string, Record<string, GallerySize>> = {
         gallant_path: { width: 300, imageWidth: 256, imageHeight: 300 },
         loading_tip: { width: 300, imageWidth: 256, imageHeight: 300 }, namecard: wide,
         expedition: { width: 556, imageWidth: 512, imageHeight: 300 },
-        tutorial: { width: 724, imageWidth: 680, imageHeight: 520 } },
+        tutorial: { width: 724, imageWidth: 680, imageHeight: 520 },
+        lunar_arcana: { width: 284, imageWidth: 240, imageHeight: 440 } },
 };
 
 export function gallery_size(category: string, type: string): GallerySize {
