@@ -4,7 +4,7 @@
             <el-card>
                 <el-descriptions border :column="1">
                     <template #title>
-                        <title-with-icon :title="geography.name" :source="[geography, 'name']" />
+                        <title-with-icon :title="geography.name || id" :source="geography.name ? [geography, 'name'] : undefined" />
                     </template>
                     <el-descriptions-item :label="$t('common.type')"
                         :min-width="'100px'">
@@ -14,7 +14,7 @@
                         :min-width="'100px'">
                         {{ $t(`geography.${geography.area}`) }}
                     </el-descriptions-item>
-                    <el-descriptions-item :label="$t('common.description')">
+                    <el-descriptions-item v-if="geography.description" :label="$t('common.description')">
                         <div><InlineText :text="geography.description" :source="[geography, 'description']" /></div>
                     </el-descriptions-item>
                     <el-descriptions-item v-if="geography.type !== 'region_intro' && geography.map_link" :label="$t('geography.location')">
@@ -59,5 +59,5 @@ const sections = computed(() => [
     ...(tabs.value.length ? [{ id: 'tabs', label: $t('geography.tabs') }] : []),
 ]);
 
-useEntryTitle(() => geography.value?.name);
+useEntryTitle(() => geography.value ? geography.value.name || id : undefined);
 </script>

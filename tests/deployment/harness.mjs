@@ -7,10 +7,11 @@ import { createGenerator } from 'ts-json-schema-generator';
 import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/api';
 import { CONTENT_ROUTES } from '../../shared/content_routes.ts';
 import { DATA_RELEASE_HEADER, is_data_release } from '../../shared/data_release.ts';
-import { PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
+import { PUBLISHED_LANGUAGE_CODES } from '../../shared/i18n.ts';
 
 export { CONTENT_CATEGORIES, CONTENT_ROUTES };
 export const locales = PUBLISHED_LANGUAGE_CODES;
+export const referencePath = '/character/hu_tao';
 export function contracts() {
     const here = name => fileURLToPath(new URL(name, import.meta.url));
     const schema = createGenerator({path:here('contracts.ts'), tsconfig:here('tsconfig.json'),
@@ -30,13 +31,15 @@ export function contracts() {
 
 export function options(args) {
     const [address,...rest]=args;
-    assert(address, 'Usage: npm run test:deployment -- ORIGIN [--phase api|ui|all] [--case UI-NAME] [--concurrency 1..8] [--report FILE]');
+    assert(address, 'Usage: npm run test:deployment -- ORIGIN [--smoke] [--phase api|ui|all] [--case UI-NAME] [--concurrency 1..8] [--report FILE]');
     const url = new URL(address);
     assert(['https:','http:'].includes(url.protocol) && !url.username && !url.password &&
         url.pathname==='/' && !url.search && !url.hash,'Expected credential-free HTTP(S) origin');
-    const opts={origin:url.origin, phase:'all', concurrency:3, report:null};
-    for(let i=0;i<rest.length;i+=2){
-        const [key,value]=rest.slice(i,i+2);
+    const opts={origin:url.origin, phase:'all', concurrency:3, report:null, smoke:false};
+    for(let i=0;i<rest.length;){
+        const key=rest[i++];
+        if(key==='--smoke'){opts.smoke=true;continue;}
+        const value=rest[i++];
         assert(value && !value.startsWith('--'),'Missing value: '+key);
         if(key==='--phase' && ['api','ui','all'].includes(value))opts.phase=value;
         else if(key==='--concurrency' && /^[1-8]$/.test(value))opts.concurrency=Number(value);
@@ -83,7 +86,7 @@ export async function pool(items,limit,work){
     }));
 }
 export function finish(opts,report,start){
-    const result={origin:opts.origin,phase:opts.phase,caseName:opts.caseName,concurrency:opts.concurrency,startedAt:new Date(start).toISOString(),durationMs:Date.now()-start,
+    const result={origin:opts.origin,phase:opts.phase,caseName:opts.caseName,smoke:opts.smoke,concurrency:opts.concurrency,startedAt:new Date(start).toISOString(),durationMs:Date.now()-start,
         stats:report.stats,failed:Object.values(report.stats).reduce((n,r)=>n+r.failed,0),failures:report.failures};
     const json=JSON.stringify(result,null,2);
     if(opts.report)writeFileSync(opts.report,json+'\n',{flag:'wx'});

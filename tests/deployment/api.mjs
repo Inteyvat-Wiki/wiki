@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
-import { CONTENT_CATEGORIES, CONTENT_ROUTES, locales, pool } from './harness.mjs';
+import { localized_path } from '../../shared/i18n.ts';
+import { CONTENT_CATEGORIES, CONTENT_ROUTES, locales, pool, referencePath } from './harness.mjs';
 
 export async function contentCategory({category,lang,get,validate,report,concurrency}) {
     const {pages,item}=CONTENT_ROUTES[category], group=lang+'/'+category;
@@ -76,11 +77,28 @@ export async function api(opts){
     await report.check('menu','/api/menu',async()=>{const v=await get('/api/menu');validate('menu',v);assert(Object.keys(v).length);});
     await report.check('map/dependencies','/api/map/task_dependencies',async()=>validate('dependencies',await get('/api/map/task_dependencies')));
     for(const lang of locales){
+        const path='/api'+referencePath;
+        const detail=await report.check(lang+'/reference',path,async()=>{
+            const v=await get(path,{lang});validate('details',v,'character');
+            assert(v.name.trim(),'Expected a localized name for the reference character');return v;
+        });
+        await report.check(lang+'/search','/api/search',async()=>{
+            assert(detail,'Reference detail unavailable');
+            const { name:q }=detail;
+            const category='character';
+            const v=await get('/api/search',{lang,q,category,limit:20});validate('search',v);
+            assert.equal(v.stale,false,'Search index is for a different data release');
+            const href=localized_path(referencePath,lang);
+            const result=v.results.find(row=>row.href===href);
+            assert(result?.fields.length,'No reference matches with localized link '+href);
+            const field=result.fields[0];
+            const hit=await get('/api/search/locate',{
+                lang,q,category,page:result.pageId,field:JSON.stringify([field.kind,field.objectId,...field.path]),occ:1,
+            });
+            assert(Number.isSafeInteger(hit.hit)&&hit.hit>0,'Reference search occurrence could not be located');
+        });
+        if(opts.smoke)continue;
         for(const category of CONTENT_CATEGORIES)await contentCategory({...opts,lang,category});
         await maps({...opts,lang});
-        await report.check(lang+'/search','/api/search',async()=>{
-            const v=await get('/api/search',{lang,q:lang==='en'?'Hu Tao':'胡桃',limit:2});validate('search',v);
-            assert.equal(v.stale,false,'Search index is for a different data release');assert(v.results.length,'No reference matches');
-        });
     }
 }

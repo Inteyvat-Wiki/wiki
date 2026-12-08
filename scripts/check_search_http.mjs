@@ -11,6 +11,8 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomBytes } from 'node:crypto';
 import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/api';
+import { PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
+import { intl_locale, localized_path } from '../shared/i18n.ts';
 
 const entry = path.resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '.output/server/index.mjs');
 assert.ok(fs.existsSync(entry),'Build the production server first');
@@ -23,13 +25,23 @@ function write(file,value) {
     fs.writeFileSync(file,JSON.stringify(value));
 }
 const switchTo=id=>write(path.join(publish,'current.json'),{schema:1,releaseId:id});
-function fixture(release, unique) {
+const shardWords = {
+    zh_hans: '测试文本', zh_hant: '測試文字', de: 'Größe', en: 'Fixture',
+    es: 'Ilustración', fr: 'Étoile', id: 'Bahasa', it: 'Località',
+    ja: '試験の文章', ko: '테스트 문장', pt: 'Descrição', ru: 'Проверка',
+    th: 'ข้อความทดสอบ', tr: 'Işık', vi: 'Tiếng Việt',
+};
+const shardText = lang => {
+    assert(shardWords[lang], 'Missing language-specific search fixture: ' + lang);
+    return shardWords[lang] + ' [' + lang + ']';
+};
+function fixture(release, unique, missingBookLocale) {
     const root=path.join(publish,'releases',release);
     const row=(id, name)=>({id,name,show:true,icon:null,star:null,items:[id],related_items:[]});
     for (const c of CONTENT_CATEGORIES) {
         const ids=c==='task' ? ['secret','fork'] : c==='book' ? ['volume-a','volume-b'] : [];
         write(path.join(root,'common',c,'ids.json'),ids);
-        for(const lang of ['en','zh_hans']) {
+        for(const lang of PUBLISHED_LANGUAGE_CODES) {
             const dir=path.join(root,lang,c);
             if(c==='task') {
                 const task={...row('secret','Hidden quest'),hidden:true,type:'world_quests',description:'',chapter:''};
@@ -42,17 +54,21 @@ function fixture(release, unique) {
             } else if(c==='book') {
                 const group={...row('collection','Anthology'),icon:'',set:'collection',items:ids};
                 write(path.join(dir,'pages.json'),[group,...ids.map(id=>({...group,id,name:id,show:false,items:[id]}))]);
-                for (const id of ids) write(path.join(dir,'items',id+'.json'),{
-                    type:null,star:null,icon:'',name:id,info:[{type:'description',title:'Title',description:'胡桃 '+id},
-                        {type:'description',title:'Names',description:id==='volume-a'?'小雨':'🙂小雨/小雨/{NICKNAME}/{NICKNAME}'}],
-                });
+                for (const id of ids) {
+                    if (lang===missingBookLocale && id==='volume-a') continue;
+                    write(path.join(dir,'items',id+'.json'),{
+                        type:null,star:null,icon:'',name:id,info:[{type:'description',title:'Title',description:'胡桃 '+id},
+                            {type:'description',title:'Names',description:id==='volume-a'?'小雨':'🙂小雨/小雨/{NICKNAME}/{NICKNAME}'},
+                            {type:'description',title:{$t:'exported.book.description'},description:id==='volume-a'?shardText(lang):''}],
+                    });
+                }
             } else write(path.join(dir,'pages.json'),[]);
         }
     }
     // One shared path with different text, plus a field exclusive to each traveller.
     const lanes={37:'{M#Regex lane dawn}{F#Regex lane dusk}',38:'{M#Regex lane dawn}',39:'{F#Regex lane dusk}'};
     const scene={id:'regex-isle',label:'🙂Regex Isle'};
-    for(const lang of ['en','zh_hans']){
+    for(const lang of PUBLISHED_LANGUAGE_CODES){
         write(path.join(root,lang,'map/scenes.json'),{schema:1,scenes:[{...scene,placeIds:[],
             counts:{overlays:0,markers:0,regions:0,layers:0}}]});
         write(path.join(root,lang,'map/scenes',scene.id+'.json'),{schema:1,...scene,bounds:[{x:0,y:0},{x:1,y:1}],
@@ -62,8 +78,8 @@ function fixture(release, unique) {
         }))});
     }
 }
-// Optional smoke test: read one actual published group per category and one small
-// scene into the fixture. Never open the source for writing or copy images.
+// Optional smoke test: sample one group per category and one small scene from
+// an all-language export. Never open the source for writing or copy images.
 const sampleArg = process.argv.indexOf('--sample');
 const sampleRoot = sampleArg < 0 ? null : path.resolve(process.argv[sampleArg + 1]);
 const overlayArg = process.argv.indexOf('--overlay');
@@ -79,7 +95,7 @@ function addSample(release) {
         const ids = [...new Set([...chosen.items,...chosen.related_items])];
         const target = ['common',c,'ids.json'];
         write(path.join(root,...target),[...new Set([...read(root,...target),...ids])]);
-        for (const lang of ['zh_hans','en']) {
+        for (const lang of PUBLISHED_LANGUAGE_CODES) {
             const pages = [lang,c,'pages.json'];
             const row = read(source,...pages).find(row=>row.id===chosen.id);
             write(path.join(root,...pages),[...read(root,...pages),row]);
@@ -90,7 +106,7 @@ function addSample(release) {
             }
         }
     }
-    for (const lang of ['zh_hans','en']) {
+    for (const lang of PUBLISHED_LANGUAGE_CODES) {
         const parts = [lang,'map','scenes.json'];
         const index = read(sampleRoot,...parts);
         const scenes = [...index.scenes].sort((a,b)=>fs.statSync(path.join(sampleRoot,lang,'map/scenes',a.id+'.json')).size -
@@ -101,7 +117,7 @@ function addSample(release) {
             write(path.join(root,...file),read(sampleRoot,...file));
         }
     }
-    console.log('Sampled '+objects+' bilingual documents from '+CONTENT_CATEGORIES.length+' categories and a map scene.');
+    console.log('Sampled '+objects+' localized documents from '+CONTENT_CATEGORIES.length+' categories and a map scene.');
 }
 let child,logs='';
 try {
@@ -147,6 +163,38 @@ try {
     assert.equal((await read('/api/task/secret',{q:'哥哥',settings})).match_paths,undefined);
     assert.deepEqual((await read('/api/map/catalogue',{q:'末页',offset:40})).items[0].match_paths,[['label']]);
     await until(async()=>(await status()).fresh,'automatic build');
+    for (const lang of PUBLISHED_LANGUAGE_CODES) {
+        const term=shardText(lang);
+        const detail=await read('/api/book/volume-a',{lang,q:term});
+        assert.equal(detail.info[2].description,term);
+        assert.equal(detail.info[2].title,lang==='zh_hans'?'描述':'Description');
+        assert.deepEqual(detail.match_paths,[['info',2,'description']]);
+        const result=await global(term,{lang,category:'book'});
+        assert.deepEqual(result.results.map(row=>row.href),[localized_path('/book/collection',lang)]);
+        const query={q:term,category:'book',page:'collection',field:'["item","volume-a","info",2,"description"]',occ:1};
+        assert.deepEqual(await read('/api/search/locate',{...query,lang}),{hit:1});
+        assert.deepEqual((await global(term,{lang:lang==='en'?'ja':'en',category:'book'})).results,[]);
+        const res=await request(localized_path('/book/collection',lang));
+        assert.equal(res.status,200,'SSR '+lang);
+        const html=await res.text();
+        const tag=html.match(/<html\b[^>]*>/)?.[0];
+        assert.equal(tag?.match(/\blang="([^"]+)"/)?.[1],intl_locale(lang),'HTML lang '+lang+': '+tag);
+        const labels=JSON.parse(fs.readFileSync(new URL('../i18n/locales/'+(lang==='zh_hans'?lang:'en')+'.json',import.meta.url),'utf8'));
+        assert.ok(html.includes(labels.menu.search),'SSR did not load the expected Wiki UI: '+lang);
+        assert.ok(html.includes('href="'+localized_path('/book',lang)+'"'),'SSR navigation lost the locale: '+lang);
+    }
+    assert.equal((await read('/api/book/volume-a',{lang:'unsupported'})).info[2].description,shardText('zh_hans'));
+    if (process.argv.includes('--locales-browser')) {
+        const { ui }=await import('../tests/deployment/browser.mjs');
+        const { reporter }=await import('../tests/deployment/harness.mjs');
+        const report=reporter();
+        await ui({origin,report,smoke:true,reference:lang=>({href:localized_path('/book/collection',lang),word:shardText(lang)})});
+        assert.deepEqual(report.failures,[]);
+        assert.deepEqual(report.stats,Object.fromEntries(PUBLISHED_LANGUAGE_CODES.map(lang=>[
+            'ui/locales/'+lang,{passed:1,failed:0},
+        ])));
+        console.log('Browser smoke: search, localized routes and #hit resolution in 15 locales passed.');
+    }
     if (process.argv.includes('--browser')) await (await import('./search_browser.mjs')).check_search_browser(origin);
     // The title still identifies the group, but directory-only text cannot produce a hit.
     const directory=await read('/api/books',{q:'Anthology'});
@@ -214,7 +262,9 @@ try {
     for (const params of [{q:' '},{q:'a',limit:0},{q:'a',category:'fake'},{q:'a',traveller:'unknown'}])
         assert.equal((await request('/api/search',params)).status,400);
     assert.equal((await fetch(origin+'/api/book/volume-a?q=x&q=y')).status,400);
-    fs.mkdirSync(path.join(publish,'releases',broken));switchTo(broken);
+    fixture(broken,'incomplete','fr');switchTo(broken);
+    assert.equal((await request('/api/book/volume-a',{lang:'fr'})).status,500,'Missing French payload must not fall back');
+    assert.equal((await read('/api/book/volume-a',{lang:'en'})).info[2].description,shardText('en'));
     const rebuild=()=>request('/api/admin/search',{},{method:'POST',headers:auth});
     assert.equal((await rebuild()).status,202);
     await until(async()=>(await status()).failedRelease===broken,'failure recorded');
@@ -232,6 +282,8 @@ try {
         const root=path.join(publish,'releases',real);
         const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
         const ids=path.join(root,'common/task/ids.json');write(ids,[...json(ids),id]);
+        // The additional, explicitly requested bilingual quest witness uses a
+        // local legacy sample. The surrounding index fixture still has all locales.
         for(const lang of ['zh_hans','en']){
             const dest=path.join(root,lang,'task'), source=path.join('data',lang,'task');
             const row=json(path.join(source,'pages.json')).find(x=>x.id===id);
@@ -243,7 +295,7 @@ try {
         await until(async()=>(await status()).fresh && (await global('庭院')).indexRelease===real,'real quest release');
         await (await import('./search_browser.mjs')).check_real_quest(origin,id);
     }
-    console.log('Compiled search HTTP: two locales and travellers, hidden dialogue, composite members, map pagination, authenticated rebuild, failed build/atomic replacement passed.');
+    console.log('Compiled search HTTP: 15 locales, SSR, both travellers, hidden dialogue, composite members, map pagination, authenticated rebuild and atomic replacement passed.');
 } finally {
     if(child && child.exitCode===null && child.signalCode===null) { const ended=once(child,'exit');child.kill();await ended; }
     assert.equal(path.dirname(temp),os.tmpdir());assert.ok(path.basename(temp).startsWith('wiki-search-'));

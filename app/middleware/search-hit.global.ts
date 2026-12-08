@@ -13,7 +13,7 @@ export default defineNuxtRouteMiddleware(async to=>{
     try {
         const result=await $fetch<{hit:number|null}>('/api/search/locate',{retry:0,query:{
             q,field,occ,regex:to.query.regex==='1'?'1':undefined,category:entry.category,page:entry.id,
-            lang:to.path.startsWith('/en/')?'en':'zh_hans',traveller:active_search_traveller(to.query.traveller),
+            lang:entry.locale,traveller:active_search_traveller(to.query.traveller),
             record:to.query.record,place:to.query.place,scene:to.query.scene,x:to.query.x,z:to.query.z,
         }});
         // If current data no longer contains this occurrence the field link

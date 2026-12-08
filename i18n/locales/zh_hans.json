@@ -170,7 +170,7 @@
             "lost_holy_city_and_the_millennium_seeker": "失落圣城与千年来者",
             "witchs_homework": "魔女的课业"
         },
-        "mate_name": "{'{M#空}{F#荧}'}"
+        "mate_name": "{'{M#荧}{F#空}'}"
     },
     "item": {
         "star": "稀有度"
@@ -778,6 +778,8 @@
         }
     },
     "text": {
+        "mate_first_male": "我",
+        "mate_first_female": "我",
         "pronoun_he": "他",
         "pronoun_she": "她",
         "princess": "公主",

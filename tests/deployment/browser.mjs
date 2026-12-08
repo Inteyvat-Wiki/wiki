@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
-import { CONTENT_CATEGORIES } from './harness.mjs';
+import { intl_locale, localized_path, split_locale_path } from '../../shared/i18n.ts';
+import { CONTENT_CATEGORIES, locales, referencePath } from './harness.mjs';
 
 const travel={chapter_group:'chapters', task:'tasks', quest_item:'quest_item', npc:'npcs'};
 const view=category=>travel[category]?'/travel-log?view='+travel[category]:'/'+category.replaceAll('_','-');
@@ -27,7 +28,9 @@ async function distinctCard(p,n,category){
     assert.equal(new URL(href).origin,new URL(p.url()).origin);
     const slug=category.replaceAll('_','-');
     const base=travel[category]?'/travel-log/'+(category==='chapter_group'?'chapter':slug):'/'+slug;
-    assert(new URL(href).pathname.replace(/^\/en\//,'/').startsWith(base+'/'),'Unexpected detail route: '+href);
+    const target=split_locale_path(new URL(href).pathname);
+    assert.equal(target.locale,split_locale_path(new URL(p.url()).pathname).locale,'Detail link changed locale');
+    assert(target.path.startsWith(base+'/'),'Unexpected detail route: '+href);
     await click(p,'.directory-grid '+selector);
     await p.waitForFunction(url=>location.pathname===new URL(url).pathname,{},href);
     // Require loaded detail content, not just the navigation shell or prefilled browser title.
@@ -51,7 +54,15 @@ function observe(p,origin) {
     p.on('requestfailed',r=>{const why=r.failure()?.errorText;if(r.url().startsWith(origin+'/')&&why!=='net::ERR_ABORTED')bad('network '+why+' '+new URL(r.url()).pathname);});
     return ()=>seen ? seen+' browser event(s): '+[...faults].join('; '):'';
 }
-export async function ui({origin,report,caseName}) {
+async function deployedReference(lang,p){
+    const word=await p.evaluate(async(path,lang)=>{
+        const response=await fetch('/api'+path+'?lang='+lang);
+        if(!response.ok)throw Error('Reference detail HTTP '+response.status);
+        return (await response.json()).name;
+    },referencePath,lang);
+    return {href:localized_path(referencePath,lang),word};
+}
+export async function ui({origin,report,caseName,smoke,reference=deployedReference}) {
     const browser=await puppeteer.launch({headless:true,...(process.env.WIKI_TEST_BROWSER?
         {executablePath:process.env.WIKI_TEST_BROWSER}:{channel:'chrome'})});
     let executed=0;
@@ -78,6 +89,21 @@ export async function ui({origin,report,caseName}) {
         });
     }
     try {
+        for(const lang of locales)await scenario('locales/'+lang,localized_path('/search',lang),async p=>{
+            assert.equal(await p.$eval('html',el=>el.lang),intl_locale(lang));
+            const {href,word}=await reference(lang,p);
+            assert(word?.trim(),'Expected a localized reference name');
+            // Insert the complete name via the keyboard: some names use non-Latin scripts.
+            const input='.site-search-form input';
+            await click(p,input);await p.keyboard.sendCharacter(word);
+            await click(p,'.site-search-form button[type=submit]');await query(p,'q',word);
+            const snippet=await p.waitForFunction(path=>Array.from(document.querySelectorAll('.snippet a'))
+                .find(a=>a.pathname===path),{},href);
+            await snippet.asElement().click();
+            await p.waitForFunction(path=>location.pathname===path&&/^#hit=\d+$/.test(location.hash),{},href);
+            await show(p,'.page-content .el-card');
+        });
+        if(smoke){assert(executed,'Unknown smoke UI case: '+caseName);return;}
         // Two real examples per category; the non-default language also exercises locale routing.
         for(const category of CONTENT_CATEGORIES){
             for(const [prefix,n] of [['',0],['/en',1]]){

@@ -1,10 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { client, contracts, options, reporter } from './harness.mjs';
-import { contentCategory, maps } from './api.mjs';
+import { client, contracts, locales, options, reporter } from './harness.mjs';
+import { api, contentCategory, maps } from './api.mjs';
 
 const validate=contracts();
 const book={name:'sample',icon:'',star:null,type:null,info:[{title:'title',type:'text-list',description:['text']}]};
+test('smoke uses each shard’s name and checks its search URL and occurrence, without crawling',async()=>{
+    const names=locales.map((lang,i)=>'name-'+i+'-'+lang);
+    const requested=[],report=reporter();
+    const get=async(path,params)=>{
+        if(path==='/api/menu')return {sample:{}};
+        if(path==='/api/map/task_dependencies')return {};
+        const {lang,q}=params;
+        const name=names[locales.indexOf(lang)];
+        assert(name,'Unrecognized locale');
+        requested.push([lang,path]);
+        if(path==='/api/character/hu_tao')return {name};
+        assert.equal(q,name);
+        if(path==='/api/search')return {stale:false,results:[{pageId:'hu_tao',
+            href:(lang==='zh_hans'?'':'/'+lang)+'/character/hu_tao',
+            fields:[{kind:'item',objectId:'hu_tao',path:['name']}]}]};
+        assert.equal(path,'/api/search/locate');
+        assert.equal(params.page,'hu_tao');
+        assert.equal(params.field,'["item","hu_tao","name"]');
+        return {hit:1};
+    };
+    await api({get,report,validate(){},smoke:true});
+    assert.deepEqual(report.failures,[]);
+    assert.equal(locales.length,15);
+    assert.deepEqual(requested,locales.flatMap(lang=>['/api/character/hu_tao','/api/search','/api/search/locate'].map(path=>[lang,path])));
+});
 test('uses public nested response types, not just name or a shallow guard',()=>{
     validate('details',book,'book');
     assert.throws(()=>validate('details',{...book,info:[{...book.info[0],description:[7]}]},'book'),/info\/0/);
@@ -71,6 +96,7 @@ test('checks status, JSON, pinned deployment and request origin',async()=>{
 });
 test('scope and concurrency must be explicit and bounded',()=>{
     assert.equal(options(['https://wiki.example']).phase,'all');
+    assert.equal(options(['https://wiki.example','--smoke','--phase','api']).smoke,true);
     assert.throws(()=>options(['https://wiki.example/path']));
     assert.throws(()=>options(['https://wiki.example','--concurrency','20']));
     assert.throws(()=>options(['https://wiki.example','--case','map-default']));

@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { LANGUAGE_CODES, PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
 import { createJiti } from 'jiti';
-import { createI18n } from 'vue-i18n';
 
-// Interface translations must remain complete in every supported locale. Game
-// TextMap content has its own missing-language policy and is not checked here.
+// Effective Wiki catalogues are complete; locale overlays need not be.
 function flatten(value, prefix = '', result = new Map()) {
     assert.ok(value && typeof value === 'object' && !Array.isArray(value), `Invalid locale object: ${prefix}`);
     for (const [key, entry] of Object.entries(value)) {
@@ -43,31 +41,33 @@ const load = lang => JSON.parse(readFileSync(new URL(`${lang}.json`, directory),
 const files = readdirSync(directory).filter(file => file.endsWith('.json')).sort();
 assert.deepEqual(files, LANGUAGE_CODES.map(lang => `${lang}.json`).sort());
 const supported = new Set(PUBLISHED_LANGUAGE_CODES);
-const reference = flatten(load('zh_hans'));
-const limitedChapter = 'ingame.chapter_name.her_palace_collapses_into_the_blizzard';
-const partialKeys = [...reference.keys()].filter(key => key.startsWith('ingame.') && key !== limitedChapter).sort();
+const reference = flatten(load('en'));
+assert.deepEqual(PUBLISHED_LANGUAGE_CODES, LANGUAGE_CODES);
+assert.equal(supported.size, 15);
 const jiti = createJiti(import.meta.url, { fsCache: false });
-const { DEFAULT_LOCALE, LOCALES } = await jiti.import('../shared/i18n.ts');
+const { DEFAULT_LOCALE, LOCALES, intl_locale, localized_path, split_locale_path } = await jiti.import('../shared/i18n.ts');
 assert.equal(DEFAULT_LOCALE, 'zh_hans');
-assert.deepEqual(LOCALES, [
-    {code: 'zh_hans', name: '简体中文', file: 'zh_hans.json'},
-    {code: 'en', name: 'English', file: 'en.json'},
-]);
-const { get_i18n, index_locale_messages } = await jiti.import('../server/utils/locale_messages.ts');
-for (const lang of supported) {
-    const { uiHelp, ...previousCatalogue } = load(lang);
-    assert.ok(uiHelp.search);
-    assert.deepEqual(index_locale_messages[lang],previousCatalogue,'Display-only help must not invalidate an existing index');
-}
+assert.deepEqual(LOCALES.map(({ code }) => code), PUBLISHED_LANGUAGE_CODES);
+assert.equal(intl_locale('zh_hant'), 'zh-Hant');
+assert.equal(intl_locale('pt'), 'pt-BR');
+assert.equal(localized_path('/book/stable-id', 'en'), '/en/book/stable-id');
+assert.equal(localized_path('/book/stable-id', DEFAULT_LOCALE), '/book/stable-id');
+for (const path of ['/english/book/id', '/xx/book/id', '/zh_hans/book/id'])
+    assert.deepEqual(split_locale_path(path), { path, locale: DEFAULT_LOCALE });
+const { get_i18n, index_locale_messages, locale_messages } = await jiti.import('../server/utils/locale_messages.ts');
 const { localize_export } = await jiti.import('../server/utils/export_i18n.ts');
-for (const lang of LANGUAGE_CODES) {
-    const tree = load(lang);
-    const flat = flatten(tree);
-    if (supported.has(lang)) compare(reference, flat, lang);
-    else assert.deepEqual([...flat.keys()].sort(), partialKeys, `${lang}: partial game supplement`);
-    const { t } = supported.has(lang) ? get_i18n(lang).global : createI18n({
-        legacy: false, locale: lang, fallbackLocale: false, messages: { [lang]: tree },
-    }).global;
+for (const { code: lang, name, language, files } of LOCALES) {
+    assert.ok(name);
+    assert.equal(new Intl.NumberFormat(language).resolvedOptions().locale, language);
+    const path = '/book/stable-id';
+    assert.deepEqual(split_locale_path(localized_path(path, lang)), { path, locale: lang });
+    const flat = new Map(files.flatMap(file => [...flatten(load(file.slice(0, -5)))]));
+    compare(reference, flat, lang);
+    assert.deepEqual(flatten(locale_messages[lang]), flat, 'Server and Nuxt overlays must agree');
+    const { uiHelp, ...labels } = locale_messages[lang];
+    assert.ok(uiHelp.search);
+    assert.deepEqual(index_locale_messages[lang], labels, 'Display-only help must not invalidate the index');
+    const { t } = get_i18n(lang).global;
     for (const [key, source] of flat) {
         if (key === 'ingame.mate_name') {
             assert.match(t(key), /^\{M#[^{}]+\}\{F#[^{}]+\}$/, lang);
@@ -80,18 +80,20 @@ for (const lang of LANGUAGE_CODES) {
             assert.equal(t(key, params), source.replace(/\{(\w+)\}/g, (_match, name) => params[name]), `${lang}:${key}`);
         }
     }
-    if (supported.has(lang)) {
-        const wire = (key, params) => localize_export({ $t: 'exported.' + key, ...(params && { params }) }, lang);
-        assert.equal(wire('book.description'), t('common.description'));
-        assert.equal(wire('material.belong_character'), t('material.specialty_character'));
-        assert.equal(wire('map.unnamed.scene', { id: 42 }), t('map.unnamed.scene', { id: 42 }));
-        for (const key of ['menu.misc', 'common.description', 'map.settings'])
-            assert.throws(() => wire(key), /Unknown exported message/);
-        assert.throws(() => wire('book.__proto__'), /Malformed export message/);
-        assert.throws(() => wire('map.unnamed.scene'), /parameters/);
-        assert.throws(() => wire('book.description', { extra: 1 }), /parameters/);
-    }
+    const wire = (key, params) => localize_export({ $t: 'exported.' + key, ...(params && { params }) }, lang);
+    assert.equal(wire('book.description'), t('common.description'));
+    assert.equal(wire('material.belong_character'), t('material.specialty_character'));
+    assert.equal(wire('map.unnamed.scene', { id: 42 }), t('map.unnamed.scene', { id: 42 }));
+    for (const key of ['menu.misc', 'common.description', 'map.settings'])
+        assert.throws(() => wire(key), /Unknown exported message/);
+    assert.throws(() => wire('book.__proto__'), /Malformed export message/);
+    assert.throws(() => wire('map.unnamed.scene'), /parameters/);
+    assert.throws(() => wire('book.description', { extra: 1 }), /parameters/);
+    const payload = {name: '', description: '$t("not.a.label")'};
+    assert.deepEqual(localize_export(payload, lang), payload);
 }
 assert.equal(get_i18n('en').global.t('common.description'), 'Description');
 assert.equal(get_i18n('zh_hans').global.t('common.description'), '描述');
-console.log(`Unified catalogue: ${reference.size} keys in ${supported.size} UI locales, ${files.length - supported.size} partial game supplements, and isolated export references passed`);
+assert.equal(get_i18n('ja').global.t('common.description'), '説明');
+assert.equal(get_i18n('ja').global.t('ingame.chapter_name.muskets_and_roses'), '薔薇と銃士');
+console.log('Wiki UI overlays, routes, Intl and isolated export labels: ' + supported.size + ' locales passed');

@@ -6,7 +6,7 @@
             </el-tabs>
         </template>
         <AvatarDirectoryGrid :items="show_geography_list" base-path="/geography" density="landscape" v-slot="{ item: geography }">
-            <avatar-display-card :title="geography.name" :icon="geography.icon" font_size="1.0em" />
+            <avatar-display-card :title="geography.name || geography.id" :icon="geography.icon" font_size="1.0em" />
         </AvatarDirectoryGrid>
         <template v-if="selected_type !== 'region_intro'" #filters>
             <el-checkbox-group v-model="selected_areas">
@@ -32,5 +32,5 @@ const area_list = computed(() => [...new Set(category_items.value.flatMap(item =
 const selected_areas = multi_filter<GeographyArea>('area', () => area_list.value);
 const active_areas = computed(() => new Set(selected_areas.value.filter(area => area_list.value.includes(area))));
 const show_geography_list = computed(() => category_items.value.filter(item =>
-    (item.type === 'region_intro' || !active_areas.value.size || active_areas.value.has(item.area)) && matches.value(item.name)));
+    (item.type === 'region_intro' || !active_areas.value.size || active_areas.value.has(item.area)) && matches.value(item.name || item.id)));
 </script>

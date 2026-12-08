@@ -32,6 +32,7 @@ export default defineNuxtConfig({
     defaultLocale: DEFAULT_LOCALE,
     locales: [...LOCALES],
     strategy: 'prefix_except_default',
+    detectBrowserLanguage: false,
   },
   components: [
     {

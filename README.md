@@ -19,7 +19,7 @@ git submodule update --init --recursive
 
 安装锁定依赖。有对应的 npm 发布包时用 `npm ci`。内部包尚未发布时，按 [wiki-data 的本地包安装步骤](https://github.com/Inteyvat-Wiki/wiki-data#readme)为本仓库执行 `packages:local -- install --consumer …`；不要从另一台机器复制 `node_modules`，也不要跳过完整性校验。
 
-让 `WIKI_DATA_ROOT` 指向**包含** `common/`、`zh_hans/`、`en/` 和 `images/` 的导出目录，不要指向其中一个语言目录。未设置时读取项目的 `data/`。例如：
+让 `WIKI_DATA_ROOT` 指向**包含** `common/`、`images/` 和全部 15 个语言目录的导出根目录，不要指向其中一个语言目录。未设置时读取项目的 `data/`。例如：
 
 ```sh
 # Linux / macOS
@@ -59,7 +59,7 @@ NODE_ENV=production NITRO_HOST=127.0.0.1 NITRO_PORT=4780 \
 | `WIKI_SEARCH_AUTO` | 发布模式默认自动检查并建索引。设为 `0` 可禁用自动调度；手动重建仍可用。 |
 
 1. 生成端按 [wiki-data 指南](https://github.com/Inteyvat-Wiki/wiki-data#readme)导出并校验快照，由 [wiki-release](https://github.com/Inteyvat-Wiki/wiki-release#readme)交付。管理端可通过 SSH 隧道访问回环端口，无需改变 Nginx 的只读策略。
-2. 用 `GET /api/admin/data` 核对活动 releaseId；再检查中英详情、地图和真实图片。请求使用活动版本，不能用客户端参数强选服务器文件路径。
+2. 用 `GET /api/admin/data` 核对活动 releaseId；再检查各语言的详情、地图和真实图片。请求使用活动版本，不能用客户端参数强选服务器文件路径。旧的双语数据目录只能供原有语言读取，不能作为新版的完整上传或搜索索引来源。
 3. 用 `GET /api/admin/search` 确认 `fresh: true`。上传成功只代表数据已切换；索引重建期间可能仍提供上次结果。只读预览 `legacy` 或需要强制重建时，在管理端执行下列命令（shell 变量来自私有环境，不要粘贴真实 token）：
 
 ```sh
@@ -69,6 +69,8 @@ curl -fsS -H "Authorization: Bearer $WIKI_UPLOAD_TOKEN" http://127.0.0.1:4780/ap
 
 `POST` 返回 202 是**已受理**，不是建库已完成。`GET /api/search?q=胡桃` 可作功能验证。仅搜索 503 时检查索引状态、磁盘和目录权限；资料与图片都还是旧版则先查活动 release。不要靠删除数据库、活动指针或锁文件切换版本。
 
+搜索会为每种语言读取两种旅行者视图。相较双语，遍历规模约为 7.5 倍；上线前用完整快照测量耗时、磁盘峰值和查询延迟，为现有索引、新建索引及保留的数据版本留出空间。语言范围改变后需要重建索引，旧双语索引不能代用。构建和验收请使用配套的 Wiki、server 和已打包的新版 `@inteyvat-wiki/wiki-contracts`，不要复用旧构建或旧依赖中的协议。
+
 ## 部署后验收
 
 从能访问站点的机器运行，不用登录服务器、不传管理凭证，也不读取本地导出目录。先按上文安装 Wiki 依赖（测试会读取当前版本的公共 HTTP 契约），再安装独立的测试依赖。需要 Node.js 22.18+ 和本机 Chrome；也可以用环境变量 `WIKI_TEST_BROWSER` 指定兼容的 Chrome/Chromium 可执行文件。测试不下载浏览器。
@@ -76,13 +78,14 @@ curl -fsS -H "Authorization: Bearer $WIKI_UPLOAD_TOKEN" http://127.0.0.1:4780/ap
 ```sh
 npm ci --prefix tests/deployment --ignore-scripts
 node --test tests/deployment/harness.test.mjs
+npm run test:deployment -- http://127.0.0.1:4780 --smoke
 npm run test:deployment -- http://127.0.0.1:4780 --report acceptance.json
 ```
 
-默认先跑 API，再跑 Puppeteer。传入待验收网站的**根地址**（可用实际反代入口）。建议在数据切换、搜索索引就绪后，选低流量时段运行：这是一次全量读取，不是健康探针。
+默认先跑 API，再跑 Puppeteer。传入待验收网站的**根地址**（可用实际反代入口）。在数据切换、搜索索引就绪后，先用 `--smoke` 检查全部 15 种语言的胡桃详情、搜索结果链接与命中定位；正式晋升仍需全量验收。单独复测某种语言的浏览器用例可用 `--phase ui --case locales/ja`；报告分组为 `ui/locales/ja`。
 
-- **API**：按[公开路由表](shared/content_routes.ts)请求中英两套完整目录，逐行校验，跟随 `items`、`related_items`，包括隐藏条目与合并页成员；每种类型、每种语言内同一对象只请求一次。按[公开响应类型](tests/deployment/contracts.ts)检查详情的嵌套结构。地图遍历所有场景和记录分页（记录已在分页内返回），另查菜单、任务依赖和搜索。响应须为有效 JSON，且不能在验收中途切换数据版本。
-- **浏览器**：两种语言分别从真实列表点击不同条目，并覆盖子分类、筛选与清除、翻页、任务与对话选项、搜索与命中定位、地图、移动端设置等操作。除检查操作结果，还收集页面异常、控制台错误、水合不一致及同源请求错误。每个用例有独立浏览器上下文，设置不会写入使用者的浏览器。
+- **API**：按[公开路由表](shared/content_routes.ts)请求 15 套完整目录，逐行校验，跟随 `items`、`related_items`，包括隐藏条目与合并页成员；每种类型、每种语言内同一对象只请求一次。按[公开响应类型](tests/deployment/contracts.ts)检查详情的嵌套结构。地图遍历所有场景和记录分页（记录已在分页内返回），另查菜单、任务依赖和搜索。响应须为有效 JSON，且不能在验收中途切换数据版本。
+- **浏览器**：全部语言检查页面语言、搜索与命中定位；全量模式仍在中英站点分别从真实列表点击不同条目，并覆盖子分类、筛选与清除、翻页、任务与对话选项、地图、移动端设置等操作。每个用例使用独立的浏览器上下文，并记录页面异常、控制台错误、水合不一致及同源请求错误。
 - **复测**：只查后端用 `--phase api`，只查前端用 `--phase ui`；例如 `--phase ui --case npc-pagination` 只复测一个用例。详情请求并发默认 3，可设 `--concurrency 1` 至 `8`。发现失败仍继续其余可枚举对象和用例；有任一失败进程即返回非零。报告按栏目、语言或场景列出数量、失败对象及原因；`--report` 必须使用新文件名，不传则将 JSON 输出到终端。
 
 项目由 Inteyvat-Wiki 维护。代码见 [LICENSE](LICENSE)；游戏内容不随代码重新授权，见 [NOTICES](NOTICES.md)、[图标来源](ASSETS.md)及 [server 署名](https://github.com/Inteyvat-Wiki/wiki-server/blob/HEAD/NOTICES.md)。

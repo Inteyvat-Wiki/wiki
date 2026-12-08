@@ -26,6 +26,9 @@
 import { Expand } from '@element-plus/icons-vue';
 import { entry_route } from '~/utils/page_search';
 import { init_settings } from '~/utils/settings';
+import { intl_locale } from '~~/shared/i18n';
+const { locale } = useI18n();
+useHead({ htmlAttrs: { lang: computed(() => intl_locale(locale.value)) } });
 provideWikiTitle();
 const routeBaseName = useRouteBaseName();
 const route = useRoute();

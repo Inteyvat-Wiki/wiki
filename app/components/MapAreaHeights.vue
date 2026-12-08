@@ -38,13 +38,15 @@
 </template>
 <script setup lang="ts">
 import type { MapCoordinate } from '@inteyvat-wiki/wiki-contracts/map';
+import { intl_locale } from '~~/shared/i18n';
 import { map_height_axis, type MapHeightHit } from '~~/shared/map_heights';
 import { map_layer_label } from '~~/shared/map_display';
 const props = defineProps<{ point:MapCoordinate | null; radius:number; levels:number[]; hits:MapHeightHit[]; selected:string; states:Record<string,string> }>();
 const emit = defineEmits<{ (event:'close'):void; (event:'radius', value:number):void; (event:'levels', value:number[]):void; (event:'select', value:string):void }>();
 const { t, locale } = useI18n();
 const axis = computed(() => map_height_axis(props.hits));
-const format = (value:number) => new Intl.NumberFormat(locale.value === 'zh_hans' ? 'zh-CN' : 'en', {maximumFractionDigits:1}).format(value);
+const formatter = computed(() => new Intl.NumberFormat(intl_locale(locale.value), {maximumFractionDigits:1}));
+const format = (value: number) => formatter.value.format(value);
 const percent = (value:number) => axis.value ? (axis.value.maximum - value) / (axis.value.maximum - axis.value.minimum) * 100 : 50;
 const known_limit = (hit:MapHeightHit) => hit.polygon.minimumHeight ?? hit.polygon.maximumHeight;
 const range = (hit:MapHeightHit) => `${hit.polygon.minimumHeight === undefined ? t('map.height.unknown') : format(hit.polygon.minimumHeight)} – ${hit.polygon.maximumHeight === undefined ? t('map.height.unknown') : format(hit.polygon.maximumHeight)}`;

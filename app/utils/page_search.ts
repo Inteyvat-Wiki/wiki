@@ -1,6 +1,7 @@
 import { computed, shallowReactive, shallowRef, toRaw } from 'vue';
 import { field_position, ordered_hits, response_fields } from '~~/shared/search_order';
 import { ENTRY_PAGE_ROUTES, MAP_PAGE_PATH } from '~~/shared/page_routes';
+import { split_locale_path } from '~~/shared/i18n';
 import { CONTENT_CATEGORIES, type FieldMatch, type HitPath, type SearchKind } from '@inteyvat-wiki/wiki-contracts/api';
 
 import { page_term, type Range } from './search_highlight';
@@ -10,14 +11,15 @@ import { utf16_ranges } from '~~/shared/search_ranges';
 
 type SearchRoute = { path:string; query:Record<string,unknown> };
 export function entry_route(route: SearchRoute) {
-    const path=route.path.replace(/^\/en(?=\/|$)/,'').replace(/\/$/,'');
-    if (path===MAP_PAGE_PATH) return {category:'map' as const,id:''};
+    const { path: unprefixed, locale } = split_locale_path(route.path);
+    const path = unprefixed.replace(/\/$/,'');
+    if (path===MAP_PAGE_PATH) return {category:'map' as const,id:'',locale};
     for (const category of CONTENT_CATEGORIES) {
         const prefix = ENTRY_PAGE_ROUTES[category];
         if (!path.startsWith(prefix+'/')) continue;
         const id=path.slice(prefix.length+1);
         if (id && !id.includes('/')) {
-            try { return {category,id:decodeURIComponent(id)}; } catch { return; }
+            try { return {category,id:decodeURIComponent(id),locale}; } catch { return; }
         }
     }
 }

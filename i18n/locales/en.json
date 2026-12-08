@@ -170,7 +170,7 @@
             "lost_holy_city_and_the_millennium_seeker": "The Lost Holy City and the Millennium Seeker",
             "witchs_homework": "Witch's Homework"
         },
-        "mate_name": "{'{M#Aether}{F#Lumine}'}"
+        "mate_name": "{'{M#Lumine}{F#Aether}'}"
     },
     "item": {
         "star": "Rarity"
@@ -778,6 +778,8 @@
         }
     },
     "text": {
+        "mate_first_male": "I",
+        "mate_first_female": "I",
         "pronoun_he": "he",
         "pronoun_she": "she",
         "princess": "Princess",
