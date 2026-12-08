@@ -18,8 +18,8 @@ export const misc_fixture: MiscItem = {
     relations: [{ category: 'misc', id: 'achievement-80001', name: 'Achievement', role: 'related' }],
 };
 
-assert.equal(MISC_TYPES.length, 10);
-assert.equal(new Set(MISC_TYPES).size, 10);
+assert.equal(MISC_TYPES.length, 11);
+assert.equal(new Set(MISC_TYPES).size, 11);
 for (const type of MISC_TYPES) {
     assert(is_misc_type(type));
     assert(is_misc_id(`${type}-1771`));

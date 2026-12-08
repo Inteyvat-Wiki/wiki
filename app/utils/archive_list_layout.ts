@@ -8,7 +8,7 @@ const layouts: Record<string, Record<string, ArchiveListLayout>> = {
     tcg: { card: 'portrait', card_back: 'portrait', card_table: 'landscape', player: 'compact', stage: 'compact' },
     miliastra: { costume: 'gallery', suit: 'media', catalog: 'gallery', hall: 'landscape' },
     misc: { achievement: 'compact', achievement_group: 'gallery', namecard: 'landscape', profile_picture: 'portrait', profile_frame: 'portrait',
-        expedition: 'media', gallant_path: 'media', loading_tip: 'text', tutorial: 'text', graeae_message: 'index' },
+        expedition: 'media', gallant_path: 'media', loading_tip: 'text', tutorial: 'text', graeae_message: 'index', lunar_arcana: 'portrait' },
 };
 
 // A category's columns must not move when one image fails (or the first result changes).
