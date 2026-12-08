@@ -18,7 +18,10 @@ export function response_fields(kind:SearchKind,id:string,row:Record<string,unkn
 export function ordered_hits<F extends LocatedField>(docs:Iterable<HitDoc<F>>,members:string[]){
     const rank=(d:HitDoc<F>)=>members.includes(d.id)?members.indexOf(d.id):members.length;
     const list=[...docs].sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id,'en')||a.kind.localeCompare(b.kind,'en'));
-    return list.flatMap(doc=>doc.fields.flatMap(field=>field.points.map((_,index)=>({field,index,key:field.key+':'+index}))));
+    return list.flatMap(doc=>{
+        let itemHit = 0;
+        return doc.fields.flatMap(field=>field.points.map((_,index)=>({field,index,key:field.key+':'+index,itemHit:++itemHit})));
+    });
 }
 
 /** One-based occurrence within this canonical field; never a personalized offset. */

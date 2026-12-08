@@ -1,7 +1,7 @@
 <template>
-    <item-common :item="living_being" />
+    <item-common :item="items" :title="title" :primary-count="page?.items.length" :group-nav="navigation" base-path="/living-being" back="/living-being" />
 </template>
 
 <script setup lang="ts">
-const living_being = useGroupedItems(get_living_beings, get_living_being);
+const { page, items, navigation, title } = useGroupedPage(get_living_beings, get_living_being);
 </script>

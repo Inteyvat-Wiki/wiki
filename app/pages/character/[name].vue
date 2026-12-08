@@ -1,5 +1,6 @@
 <template>
     <PageSections v-if="character" :links="sections">
+        <EntryPageHeader back="/character" :title="character.name" :source="[character, 'name']" :on-copy="copy_all" />
         <div ref="show_links_element_container">
             <div id="basic-info">
                 <el-row :gutter="20" style="row-gap: 20px; width: 100%;">
@@ -81,9 +82,16 @@
 
 <script setup lang="ts">
 import { get_page_data } from '~/utils/page';
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { character_copy_text } from '~/utils/page_copy';
 
+const { t } = useI18n();
 const id = String(useRoute().params.name);
 const { data: character } = useSearchableContent(async () => (await get_page_data(id, getCharacters, getCharacter)).items[0]);
+
+async function copy_all() {
+    if (character.value) await copy_dialog_text(character_copy_text(character.value), key => t(key));
+}
 
 const show_links_element_container = ref();
 const popover_visible = ref(false);

@@ -62,6 +62,13 @@ async function read_searchable<T>(search:SearchSession|undefined, kind:SearchKin
 
 export async function get_content_item<C extends ContentCategory>(category: C, id: string, scope?: ContentReadScope): Promise<DisplayResponse<C>> {
     const search = search_context(category,scope);
+    if (search && !search.is_member(id)) {
+        return api<DisplayResponse<C>>(content_item_path(category, id), {
+            query: { traveller: search.traveller },
+            retry: scope ? 0 : undefined,
+            onResponse: scope ? ({ response }) => observe_content_response(scope, response) : undefined,
+        });
+    }
     return read_searchable(search,'item',id, query=>api<DisplayResponse<C>>(content_item_path(category, id), {
         query,
         retry: scope ? 0 : undefined,
@@ -78,7 +85,8 @@ export async function get_content_pages<C extends ContentCategory>(category: C, 
     });
     if (search) {
         const row = value.find(row=>row.id===search.pageId);
-        if (row) search.set_members([...row.items,...row.related_items]);
+        // Only primary page items participate in in-page search; related_items on single-item pages are not queried.
+        if (row) search.set_members([...row.items]);
     }
     return value;
 }

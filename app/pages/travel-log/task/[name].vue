@@ -1,22 +1,12 @@
 <template>
     <el-container v-if="task" data-page-anchors>
         <el-main>
-            <el-page-header @back="navigateTo(localePath('/travel-log'))">
-                <template #content>
-                    <div class="page-title">
-                        <span><InlineText :text="task_title" :source="[task,'name']" /></span>
-                        <el-button :icon="ElIconDocumentCopy" size="small" circle class="copy-button"
-                            :title="$t('travel-log.copy_task')" :aria-label="$t('travel-log.copy_task')"
-                            @click="copy_task_dialogs" />
-                    </div>
-                </template>
+            <EntryPageHeader :back="{ path: '/travel-log', query: { view: 'tasks' } }" :title="task_title" :source="[task,'name']" :on-copy="copy_task_dialogs">
                 <template #extra>
-                    <div class="page-header-extra">
-                        <el-tag v-if="task_list_item">{{ $t(`travel-log.type.${task_list_item.type}`) }}</el-tag>
-                        <el-segmented v-model="talk_display_mode" :options="display_mode_options" />
-                    </div>
+                    <el-tag v-if="task_list_item">{{ $t(`travel-log.type.${task_list_item.type}`) }}</el-tag>
+                    <el-segmented v-model="talk_display_mode" :options="display_mode_options" />
                 </template>
-            </el-page-header>
+            </EntryPageHeader>
 
             <el-card style="margin-top: 20px;">
                 <el-descriptions border :column="1">

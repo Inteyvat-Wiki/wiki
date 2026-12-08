@@ -20,7 +20,9 @@
         "character": "Character",
         "retry": "Retry",
         "copied": "Copied",
-        "loading": "Loading…"
+        "loading": "Loading…",
+        "view_collection": "View collection",
+        "select_item": "Select entry"
     },
     "archive": {
         "classification_group": "Furnishing category",

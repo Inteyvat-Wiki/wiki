@@ -14,8 +14,12 @@ const entryLink = useEntryLink();
 
 <style scoped>
 .avatar-grid { align-items: start; }
-.avatar-grid[data-grid="avatar"] { align-items: stretch; }
-.avatar-grid[data-grid="avatar"] > .avatar-link { display: grid; }
+.avatar-grid[data-grid="avatar"],
+.avatar-grid[data-grid="dense"],
+.avatar-grid[data-grid="mini"] { align-items: stretch; }
+.avatar-grid[data-grid="avatar"] > .avatar-link,
+.avatar-grid[data-grid="dense"] > .avatar-link,
+.avatar-grid[data-grid="mini"] > .avatar-link { display: grid; }
 .avatar-link { min-width: 0; color: inherit; text-decoration: none; }
 .avatar-link:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 3px; }
 </style>

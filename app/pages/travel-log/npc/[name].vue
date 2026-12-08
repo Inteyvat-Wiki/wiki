@@ -1,12 +1,11 @@
 <template>
     <el-container v-if="npc">
         <el-main>
-            <el-page-header @back="navigateTo(localePath('/travel-log'))">
-                <template #content><InlineText :text="npc.name" :source="[npc,'name']" /></template>
+            <EntryPageHeader :back="{ path: '/travel-log', query: { view: 'npcs' } }" :title="npc.name" :source="[npc,'name']" :on-copy="copy_all">
                 <template #extra>
                     <el-button @click="dialogue_workspace?.restart()">{{ $t('travel-log.npc_restart') }}</el-button>
                 </template>
-            </el-page-header>
+            </EntryPageHeader>
             <el-card class="npc-info">
                 <el-descriptions :column="1" border>
                     <el-descriptions-item :label="$t('travel-log.npc_name')"><InlineText :text="npc.name" :source="[npc,'name']" /></el-descriptions-item>
@@ -25,12 +24,19 @@
 </template>
 
 <script setup lang="ts">
+import { copy_dialog_text } from '~/utils/dialog_copy';
+import { npc_copy_text } from '~/utils/page_copy';
+
+const { t } = useI18n();
 const route = useRoute();
-const localePath = useLocalePath();
 const id = String(route.params.name);
 const { data: npc } = useSearchableContent(() => get_npc(id));
 const birth_links = computed(() => npc.value?.birth_points.flatMap(point => point.map_link ? [point.map_link] : []) ?? []);
 const dialogue_workspace = ref<{ restart: () => void }>();
+
+async function copy_all() {
+    if (npc.value) await copy_dialog_text(npc_copy_text(npc.value), key => t(key));
+}
 
 useEntryTitle(() => npc.value?.name);
 </script>
