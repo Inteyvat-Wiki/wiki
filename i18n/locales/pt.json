@@ -20,7 +20,9 @@
         "character": "Personagem",
         "retry": "Tentar novamente",
         "copied": "Copiado",
-        "loading": "Carregando…"
+        "loading": "Carregando…",
+        "view_collection": "Ver coleção",
+        "select_item": "Selecionar entrada"
     },
     "archive": {
         "classification_group": "Categoria de decoração",
@@ -538,7 +540,8 @@
             "expedition": "Expedição",
             "gallant_path": "Caminho Valoroso",
             "loading_tip": "Dica de Carregamento",
-            "tutorial": "Tutorial"
+            "tutorial": "Tutorial",
+            "lunar_arcana": "Arcanos Lunares"
         }
     },
     "outfit": {

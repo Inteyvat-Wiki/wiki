@@ -20,7 +20,9 @@
         "character": "Nhân Vật",
         "retry": "Thử lại",
         "copied": "Đã sao chép",
-        "loading": "Đang tải…"
+        "loading": "Đang tải…",
+        "view_collection": "Xem bộ sưu tập",
+        "select_item": "Chọn mục"
     },
     "archive": {
         "classification_group": "Nhóm đồ trang trí",
@@ -538,7 +540,8 @@
             "expedition": "Phái Đi Thám Hiểm",
             "gallant_path": "Hành Trình Hào Hiệp",
             "loading_tip": "Mẹo Tải Trang",
-            "tutorial": "Hướng Dẫn"
+            "tutorial": "Hướng Dẫn",
+            "lunar_arcana": "Thánh Bài Ánh Trăng"
         }
     },
     "outfit": {

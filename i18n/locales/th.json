@@ -20,7 +20,9 @@
         "character": "ตัวละคร",
         "retry": "ลองอีกครั้ง",
         "copied": "คัดลอกแล้ว",
-        "loading": "กำลังโหลด…"
+        "loading": "กำลังโหลด…",
+        "view_collection": "ดูคอลเลกชัน",
+        "select_item": "เลือกรายการ"
     },
     "archive": {
         "classification_group": "หมวดหมู่เฟอร์นิเจอร์",
@@ -538,7 +540,8 @@
             "expedition": "ออกสำรวจ",
             "gallant_path": "เส้นทางผู้กล้า",
             "loading_tip": "เคล็ดลับหน้าโหลด",
-            "tutorial": "คู่มือแนะนำ"
+            "tutorial": "คู่มือแนะนำ",
+            "lunar_arcana": "ไพ่จันทราเร้นลับ"
         }
     },
     "outfit": {

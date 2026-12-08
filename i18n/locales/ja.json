@@ -20,7 +20,9 @@
         "character": "キャラクター",
         "retry": "再試行",
         "copied": "コピーしました",
-        "loading": "読み込み中…"
+        "loading": "読み込み中…",
+        "view_collection": "コレクションを見る",
+        "select_item": "項目を選択"
     },
     "archive": {
         "classification_group": "調度品大分類",
@@ -538,7 +540,8 @@
             "expedition": "探索派遣",
             "gallant_path": "豪闘旅紀",
             "loading_tip": "ロード画面のヒント",
-            "tutorial": "チュートリアル"
+            "tutorial": "チュートリアル",
+            "lunar_arcana": "月諭のアルカナ"
         }
     },
     "outfit": {

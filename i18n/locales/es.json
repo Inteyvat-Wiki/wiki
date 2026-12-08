@@ -20,7 +20,9 @@
         "character": "Personaje",
         "retry": "Reintentar",
         "copied": "Copiado",
-        "loading": "Cargando…"
+        "loading": "Cargando…",
+        "view_collection": "Ver colección",
+        "select_item": "Seleccionar entrada"
     },
     "archive": {
         "classification_group": "Categoría de decoración",
@@ -538,7 +540,8 @@
             "expedition": "Expedición",
             "gallant_path": "Senda del valor",
             "loading_tip": "Consejo de carga",
-            "tutorial": "Tutorial"
+            "tutorial": "Tutorial",
+            "lunar_arcana": "Arcanos lunares"
         }
     },
     "outfit": {

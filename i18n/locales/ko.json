@@ -20,7 +20,9 @@
         "character": "캐릭터",
         "retry": "다시 시도",
         "copied": "복사됨",
-        "loading": "불러오는 중…"
+        "loading": "불러오는 중…",
+        "view_collection": "모음 보기",
+        "select_item": "항목 선택"
     },
     "archive": {
         "classification_group": "장식 대분류",
@@ -538,7 +540,8 @@
             "expedition": "탐사 파견",
             "gallant_path": "호투 여행기",
             "loading_tip": "로딩 팁",
-            "tutorial": "튜토리얼"
+            "tutorial": "튜토리얼",
+            "lunar_arcana": "달 계시 카드"
         }
     },
     "outfit": {

@@ -20,7 +20,9 @@
         "character": "Figur",
         "retry": "Erneut versuchen",
         "copied": "Kopiert",
-        "loading": "Wird geladen …"
+        "loading": "Wird geladen …",
+        "view_collection": "Sammlung ansehen",
+        "select_item": "Eintrag auswählen"
     },
     "archive": {
         "classification_group": "Dekorationskategorie",
@@ -538,7 +540,8 @@
             "expedition": "Erkundung",
             "gallant_path": "Pfad der Tapferkeit",
             "loading_tip": "Ladehinweis",
-            "tutorial": "Tutorial"
+            "tutorial": "Tutorial",
+            "lunar_arcana": "Mondorakelkarten"
         }
     },
     "outfit": {

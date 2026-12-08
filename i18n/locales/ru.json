@@ -20,7 +20,9 @@
         "character": "Персонаж",
         "retry": "Повторить",
         "copied": "Скопировано",
-        "loading": "Загрузка…"
+        "loading": "Загрузка…",
+        "view_collection": "Открыть коллекцию",
+        "select_item": "Выбрать запись"
     },
     "archive": {
         "classification_group": "Категория декора",
@@ -538,7 +540,8 @@
             "expedition": "Экспедиция",
             "gallant_path": "Доблестный путь",
             "loading_tip": "Подсказка загрузки",
-            "tutorial": "Обучение"
+            "tutorial": "Обучение",
+            "lunar_arcana": "Лунные арканы"
         }
     },
     "outfit": {

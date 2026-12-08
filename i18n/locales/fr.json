@@ -20,7 +20,9 @@
         "character": "Personnage",
         "retry": "Réessayer",
         "copied": "Copié",
-        "loading": "Chargement…"
+        "loading": "Chargement…",
+        "view_collection": "Voir la collection",
+        "select_item": "Sélectionner une entrée"
     },
     "archive": {
         "classification_group": "Catégorie de décoration",
@@ -538,7 +540,8 @@
             "expedition": "Expédition",
             "gallant_path": "Voie de la vaillance",
             "loading_tip": "Astuce de chargement",
-            "tutorial": "Tutoriel"
+            "tutorial": "Tutoriel",
+            "lunar_arcana": "Arcanums lunaires"
         }
     },
     "outfit": {

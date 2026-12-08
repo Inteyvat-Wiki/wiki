@@ -20,7 +20,9 @@
         "character": "Karakter",
         "retry": "Coba Lagi",
         "copied": "Disalin",
-        "loading": "Memuat…"
+        "loading": "Memuat…",
+        "view_collection": "Lihat koleksi",
+        "select_item": "Pilih entri"
     },
     "archive": {
         "classification_group": "Kategori perabotan",
@@ -538,7 +540,8 @@
             "expedition": "Ekspedisi",
             "gallant_path": "Jalur Kepahlawanan",
             "loading_tip": "Tips Pemuatan",
-            "tutorial": "Tutorial"
+            "tutorial": "Tutorial",
+            "lunar_arcana": "Lunar Arcana"
         }
     },
     "outfit": {

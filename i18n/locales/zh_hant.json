@@ -20,7 +20,9 @@
         "character": "角色",
         "retry": "重試",
         "copied": "已複製",
-        "loading": "載入中…"
+        "loading": "載入中…",
+        "view_collection": "查看合集",
+        "select_item": "選擇條目"
     },
     "archive": {
         "classification_group": "擺設大類",
@@ -538,7 +540,8 @@
             "expedition": "探索派遣",
             "gallant_path": "豪鬥旅紀",
             "loading_tip": "載入提示",
-            "tutorial": "教學"
+            "tutorial": "教學",
+            "lunar_arcana": "月諭聖牌"
         }
     },
     "outfit": {

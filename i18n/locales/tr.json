@@ -20,7 +20,9 @@
         "character": "Karakter",
         "retry": "Tekrar Dene",
         "copied": "Kopyalandı",
-        "loading": "Yükleniyor…"
+        "loading": "Yükleniyor…",
+        "view_collection": "Koleksiyonu görüntüle",
+        "select_item": "Girdi seç"
     },
     "archive": {
         "classification_group": "Dekorasyon kategorisi",
@@ -538,7 +540,8 @@
             "expedition": "Keşif",
             "gallant_path": "Yiğitlik Yolu",
             "loading_tip": "Yükleme İpucu",
-            "tutorial": "Eğitim"
+            "tutorial": "Eğitim",
+            "lunar_arcana": "Ay Arkanası"
         }
     },
     "outfit": {
